@@ -1,0 +1,41 @@
+:root{--ease-out:cubic-bezier(.2,.75,.25,1);--motion-fast:180ms;--motion-medium:320ms}
+html{scroll-behavior:smooth}
+body{animation:page-arrive .55s var(--ease-out) both}
+a,button,input,select,textarea{transition:color var(--motion-fast) var(--ease-out),background-color var(--motion-fast) var(--ease-out),border-color var(--motion-fast) var(--ease-out),box-shadow var(--motion-fast) var(--ease-out)}
+button:active{filter:brightness(.94);transform:scale(.97)}
+.primary-button:active{transform:translateY(1px) scale(.98)}
+:focus-visible{outline:3px solid #46a9d6;outline-offset:3px}
+::selection{background:#bce8fa;color:#15324a}
+
+/* Reveal content with a light rise, similar to a retail product landing page. */
+.motion-reveal{opacity:0;transform:translate3d(0,18px,0);transition:opacity .48s var(--ease-out),transform .48s var(--ease-out);transition-delay:var(--reveal-delay,0ms);will-change:opacity,transform}
+.motion-reveal.is-visible{opacity:1;transform:translate3d(0,0,0) scale(1);will-change:auto}
+
+.product-card,.category-card,.info-card,.article-card,.store-card,.job-list article,.support-shortcuts>a,.review-card{transition:transform .24s var(--ease-out),box-shadow .24s var(--ease-out),border-color .2s var(--ease-out)}
+.product-card:hover,.category-card:hover,.info-card:hover,.article-card:hover,.store-card:hover,.job-list article:hover,.support-shortcuts>a:hover,.review-card:hover{transform:translateY(-4px);box-shadow:0 10px 24px #102d451a;border-color:#8bc9e8}
+.product-visual img,.emoji-product,.category-art,.review-placeholder{transition:transform .34s var(--ease-out),filter .34s var(--ease-out)}
+.product-card:hover .product-visual img{transform:scale(1.07)}
+.product-card:hover .emoji-product,.review-card:hover .review-placeholder{transform:scale(1.1)}
+.category-card:hover .category-art{transform:translateY(-4px) rotate(-3deg) scale(1.05)}
+.mega-menu:not([hidden]){animation:menu-arrive .22s var(--ease-out) both}
+.mega-content>*{animation:content-arrive .26s var(--ease-out) both}
+.mega-categories button,.mega-brand-grid>a,.mega-product-group>div>a,.mega-news-grid>a{transition:background-color .18s var(--ease-out),border-color .18s var(--ease-out),color .18s var(--ease-out),transform .18s var(--ease-out)}
+.mega-categories button:hover{transform:translateX(3px)}
+.mega-brand-grid>a:hover,.mega-product-group>div>a:hover,.mega-news-grid>a:hover{transform:translateY(-2px)}
+/* Keep the header/menu crisp while dimming and blurring the page behind it. */
+.site-header{z-index:55}
+body.menu-open::before{content:"";position:fixed;z-index:50;top:var(--menu-backdrop-top,154px);right:0;bottom:0;left:0;background:#11192391;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);pointer-events:auto;animation:backdrop-arrive .22s ease-out both}
+body.menu-open .floating-actions{z-index:45}
+.hero-banner .sale-banner-image{transition:opacity .38s var(--ease-out),transform .7s var(--ease-out)}
+.hero-banner:hover .sale-banner-image{transform:scale(1.018)}
+.hero-banner.is-switching .sale-banner-image{opacity:.35}
+.search:focus-within,.store-search:focus-within{box-shadow:0 0 0 4px #38a6d533}
+.see-all:hover,.head-link:hover,.quick-nav a:hover{color:#087bb9;transform:translateY(-2px)}
+.review-play{transition:transform .25s var(--ease-out),box-shadow .25s var(--ease-out)}
+.review-card:hover .review-play{transform:translate(-50%,-50%) scale(1.1);box-shadow:0 0 0 8px #087bb92b}
+
+@keyframes page-arrive{from{opacity:.72}to{opacity:1}}
+@keyframes menu-arrive{from{opacity:0;transform:translate(-50%,-12px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes content-arrive{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes backdrop-arrive{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.motion-reveal{opacity:1;transform:none}}

@@ -12,10 +12,13 @@ let timer;
 function showSlide(index) {
   current = (index + slides.length) % slides.length;
   const slide = slides[current];
+  banner.classList.add('is-switching');
   image.src = slide.src;
   image.alt = slide.alt;
   imageLink.href = slide.href;
   banner.style.backgroundColor = slide.background;
+  image.onload = () => banner.classList.remove('is-switching');
+  window.setTimeout(() => banner.classList.remove('is-switching'),320);
   dots.querySelectorAll('button').forEach((dot, dotIndex) => {
     dot.classList.toggle('active', dotIndex === current);
     dot.setAttribute('aria-current', dotIndex === current ? 'true' : 'false');

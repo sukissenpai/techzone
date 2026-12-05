@@ -84,6 +84,13 @@ megaCategories.querySelectorAll('button').forEach((button,index) => {
 
 function setMenuOpen(open) {
   megaMenu.hidden = !open;
+  document.body.classList.toggle('menu-open',open);
+  if (open) {
+    const headerBottom = document.querySelector('.site-header').getBoundingClientRect().bottom;
+    document.body.style.setProperty('--menu-backdrop-top',`${Math.max(0,headerBottom)}px`);
+  } else {
+    document.body.style.removeProperty('--menu-backdrop-top');
+  }
   document.querySelector('#catalogBtn').setAttribute('aria-expanded',String(open));
   document.querySelector('#mobileMenu').setAttribute('aria-expanded',String(open));
   if (open) renderMegaContent(menuItems[0]);
