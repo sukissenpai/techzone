@@ -22,22 +22,26 @@ const pcs = [
 const tv = [
   ['Xiaomi TV A Pro 32 2026','Tivi','📺',4190000],['Xiaomi TV S Mini LED 65 2026','Tivi','📺',16990000],['Xiaomi Smart Display S Mini LED 85 2026','Tivi','📺',35990000],['Samsung OLED S95H 65-inch','Tivi','📺',59990000],['Samsung Neo QLED QN80H 65-inch','Tivi','📺',32990000],['Samsung The Frame 65-inch','Tivi','📺',29990000]
 ];
+const used = [
+  ['iPhone 15 128GB · Hàng cũ','Điện thoại','📱',11990000],['Samsung Galaxy S24 256GB · Hàng cũ','Điện thoại','📱',15990000],['iPad Air 5 64GB · Hàng cũ','Tablet','▯',9990000],['MacBook Air M2 13-inch · Hàng cũ','Laptop','💻',16990000],['Sony WH-1000XM4 · Hàng cũ','Âm thanh','🎧',4990000],['Apple Watch Series 9 GPS 45mm · Hàng cũ','Đồng hồ','⌚',5990000]
+];
 
 const groups = [
   ['Điện thoại, Tablet', phoneTablet], ['Laptop', laptops], ['Âm thanh, tai nghe', audio],
   ['Đồng hồ, camera', watchesCameras], ['Gia dụng, làm đẹp', home], ['Phụ kiện', accessories],
-  ['PC, màn hình', pcs], ['Tivi, điện máy', tv]
+  ['PC, màn hình', pcs], ['Tivi, điện máy', tv], ['Hàng cũ', used]
 ];
 
 export const categories = [
   {name:'Điện thoại, Tablet',icon:'▣'}, {name:'Laptop',icon:'▱'}, {name:'Âm thanh, tai nghe',icon:'♫'},
   {name:'Đồng hồ, camera',icon:'◷'}, {name:'Gia dụng, làm đẹp',icon:'⌂'}, {name:'Phụ kiện',icon:'⌁'},
-  {name:'PC, màn hình',icon:'▤'}, {name:'Tivi, điện máy',icon:'▣'}, {name:'Thu cũ đổi mới',icon:'♻'}, {name:'Khuyến mãi',icon:'％'}
+  {name:'PC, màn hình',icon:'▤'}, {name:'Tivi, điện máy',icon:'▣'}, {name:'Thu cũ đổi mới',icon:'♻'}, {name:'Hàng cũ',icon:'▣'}, {name:'Khuyến mãi',icon:'％'}
 ];
 
 function makeProduct([name,type,emoji,price], group) {
   const slug = name.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-  return {id:slug,name,type,category:group,categories:[group],desc:'Sản phẩm chính hãng · Bảo hành theo nhà sản xuất',price,old:Math.round(price*1.08/10000)*10000,off:'Ưu đãi',emoji,color:'#eaf5fb',badge:'Ưu đãi tốt'};
+  const isUsed = group === 'Hàng cũ';
+  return {id:slug,name,type,category:group,categories:[group],desc:isUsed?'Đã qua sử dụng · Tình trạng theo từng máy':'Sản phẩm chính hãng · Bảo hành theo nhà sản xuất',price,old:Math.round(price*1.08/10000)*10000,off:'Ưu đãi',emoji,color:'#eaf5fb',badge:isUsed?'Hàng cũ':'Ưu đãi tốt'};
 }
 
 export const products = groups.flatMap(([group,items]) => items.map(item => makeProduct(item,group)));

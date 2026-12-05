@@ -1,6 +1,6 @@
 const slides = [
-  {src:'assets/banners/apple-sale.png',alt:'Banner Apple sale off, giảm giá đến 50%',href:'products.html?category=Khuyến%20mãi'},
-  {src:'assets/banners/honor-pad-x9b-max-sale.png',alt:'Banner HONOR Pad X9b Max sale off',href:'products.html?category=Điện%20thoại%2C%20Tablet'}
+  {src:'assets/banners/apple-sale.png',alt:'Banner Apple sale off, giảm giá đến 50%',href:'products.html?category=Khuyến%20mãi',background:'#142d9c'},
+  {src:'assets/banners/honor-pad-x9b-max-sale.png',alt:'Banner HONOR Pad X9b Max sale off',href:'products.html?category=Điện%20thoại%2C%20Tablet',background:'#f0d9ff'}
 ];
 const banner = document.querySelector('#heroBanner');
 const image = document.querySelector('#heroImage');
@@ -15,9 +15,7 @@ function showSlide(index) {
   image.src = slide.src;
   image.alt = slide.alt;
   imageLink.href = slide.href;
-  image.onload = () => {
-    banner.style.setProperty('--banner-ratio', `${image.naturalWidth} / ${image.naturalHeight}`);
-  };
+  banner.style.backgroundColor = slide.background;
   dots.querySelectorAll('button').forEach((dot, dotIndex) => {
     dot.classList.toggle('active', dotIndex === current);
     dot.setAttribute('aria-current', dotIndex === current ? 'true' : 'false');
