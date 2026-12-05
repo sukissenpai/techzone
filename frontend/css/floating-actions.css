@@ -1,0 +1,5 @@
+.floating-actions{position:fixed;z-index:60;right:18px;bottom:24px;display:grid;gap:7px;width:130px}
+.floating-action{min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;color:#fff;text-decoration:none;font-family:inherit;font-size:12px;font-weight:700;box-shadow:0 5px 16px #10182730;transition:transform .18s,box-shadow .18s,opacity .18s}
+.floating-action:hover{transform:translateY(-2px);box-shadow:0 8px 19px #1018273b}.floating-top{background:#15191f}.floating-contact{background:#087bb9}.floating-action svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.floating-top[hidden]{display:none}
+@media(max-width:600px){.floating-actions{right:12px;bottom:14px;width:116px;gap:6px}.floating-action{min-height:40px;border-radius:10px;font-size:11px}}
