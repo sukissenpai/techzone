@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#087bb9" />
+  <title>Tra cứu đơn hàng | TechZone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+  <link rel="stylesheet" href="css/pages.css" />
+  <link rel="stylesheet" href="css/order-tracking.css" />
+  <link rel="stylesheet" href="css/floating-actions.css" />
+  <link rel="stylesheet" href="css/motion.css" />
+</head>
+<body>
+  <div class="topline"><div class="container topline-inner"><span>✦ Theo dõi đơn hàng TechZone</span><div><a href="customer-service.html">Hỗ trợ khách hàng</a><i></i><a href="index.html">Trang chủ</a></div></div></div>
+  <header class="site-header"><div class="container header-main"><a class="brand" href="index.html"><span class="brand-icon">T</span><span>tech<span>zone</span><small>TECHNOLOGY STORE</small></span></a><form class="search" action="products.html"><input name="q" type="search" placeholder="Bạn muốn tìm sản phẩm nào?" /><button aria-label="Tìm kiếm">⌕</button></form><a class="head-link" href="stores.html"><span class="head-icon">⌖</span><span>Cửa hàng<br /><b>gần bạn</b></span></a><a class="head-link" href="auth.html"><span class="head-icon">♙</span><span>Đăng nhập<br /><b>Tài khoản</b></span></a><a class="head-link cart" href="cart.html"><span class="head-icon">🛍<em id="cartCount">0</em></span><span>Giỏ<br /><b>hàng</b></span></a></div><nav class="container quick-nav"><a href="index.html#deals">⚡ Deal sốc mỗi ngày</a><a href="products.html?category=Tất%20cả">Sản phẩm</a><a href="order-tracking.html">Tra cứu đơn hàng</a><a href="customer-service.html">Chăm sóc khách hàng</a></nav></header>
+  <main class="container page-wrap order-track-page">
+    <div class="breadcrumb"><a href="index.html">Trang chủ</a><span>›</span><b>Tra cứu đơn hàng</b></div>
+    <header class="order-track-heading"><span class="section-kicker">THEO DÕI ĐƠN HÀNG</span><h1>Đơn hàng của bạn, luôn trong tầm mắt</h1><p>Tra cứu bằng mã đơn hàng và số điện thoại dùng khi đặt mua, hoặc xem lịch sử đơn hàng.</p></header>
+    <section class="order-track-card">
+      <div class="order-track-tabs" role="tablist" aria-label="Tra cứu hoặc xem lịch sử"><button type="button" class="active" role="tab" aria-selected="true" data-order-tab="lookup">Tra cứu đơn hàng</button><button type="button" role="tab" aria-selected="false" data-order-tab="history">Lịch sử mua hàng</button></div>
+      <div class="order-track-panel" data-order-panel="lookup"><div class="order-track-intro"><span>⌕</span><div><h2>Nhập thông tin đơn hàng</h2><p>Bạn có thể tìm mã đơn trong tin nhắn hoặc email xác nhận đặt hàng.</p></div></div><form id="orderLookupForm" class="order-lookup-form"><label>Mã đơn hàng<input name="orderCode" type="text" autocomplete="off" required placeholder="Ví dụ: TZ-12345678" /></label><label>Số điện thoại đặt hàng<input name="phone" type="tel" inputmode="tel" autocomplete="tel" required pattern="[0-9+ ()-]{9,16}" placeholder="Nhập số điện thoại" /></label><button class="primary-button" type="submit">Tra cứu đơn hàng <span>→</span></button></form><div id="lookupFeedback" class="lookup-feedback" role="status" hidden></div><small class="order-track-note">Biểu mẫu hiện là giao diện mẫu. Không lưu hoặc gửi thông tin bạn nhập.</small></div>
+      <div class="order-track-panel" data-order-panel="history" hidden><div class="history-placeholder"><span>▤</span><h2>Lịch sử mua hàng</h2><p>Lịch sử đơn hàng sẽ hiển thị khi tài khoản được kết nối với hệ thống đơn hàng.</p><a class="primary-button" href="auth.html">Đăng nhập tài khoản <span>→</span></a><small>Đăng nhập và dữ liệu đơn hàng chưa được kết nối với backend trong bản frontend này.</small></div></div>
+    </section>
+    <section class="order-track-help"><b>Cần hỗ trợ thêm?</b><span>Liên hệ chăm sóc khách hàng để được hướng dẫn tra cứu đơn.</span><a href="customer-service.html">Đến trang chăm sóc khách hàng →</a></section>
+  </main>
+  <footer class="page-footer"><div class="container"><a href="index.html">← Quay lại TechZone</a><span>© 2026 TechZone · Tra cứu đơn hàng</span></div></footer>
+  <div class="toast" id="toast" role="status"></div>
+  <script type="module" src="js/order-tracking.js"></script>
+  <script type="module" src="js/floating-actions.js"></script>
+  <script type="module" src="js/motion.js"></script>
+</body>
+</html>
