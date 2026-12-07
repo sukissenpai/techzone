@@ -1,47 +1,130 @@
-# TechZone
+# TechZone — Website thương mại điện tử thiết bị công nghệ
 
-Website thương mại điện tử thiết bị công nghệ, gồm giao diện cửa hàng và giao diện quản trị.
+TechZone là đồ án website bán lẻ thiết bị công nghệ như điện thoại, máy tính bảng, laptop, âm thanh và phụ kiện. Repository gồm giao diện cửa hàng, các trang hỗ trợ, khu vực quản trị và một bộ khung API quản trị riêng.
 
-## Cấu trúc
+> **Trạng thái hiện tại:** Frontend có thể chạy độc lập bằng Live Server. Nhiều luồng mua hàng là bản demo trên trình duyệt; tạo đơn thật, thanh toán, xác minh người mua và tra cứu lịch sử cần backend được tích hợp.
+
+## Mục lục
+
+- [Cấu trúc dự án](#cấu-trúc-dự-án)
+- [Chạy giao diện frontend](#chạy-giao-diện-frontend)
+- [Các trang trong frontend](#các-trang-trong-frontend)
+- [Tương tác và dữ liệu demo](#tương-tác-và-dữ-liệu-demo)
+- [Backend hiện có](#backend-hiện-có)
+- [Giới hạn bản demo](#giới-hạn-bản-demo)
+
+## Cấu trúc dự án
 
 ```text
 TMDT_FINAL/
-├── backend/
-│   ├── data/db.json       # Kho lưu dữ liệu, khởi tạo rỗng
-│   ├── server.js          # REST API Node.js
-│   ├── seed.js            # Khởi tạo cấu trúc dữ liệu trống
+├── frontend/                   # Website cửa hàng và giao diện quản trị
+│   ├── index.html              # Trang chủ
+│   ├── products.html           # Danh sách, tìm kiếm và lọc sản phẩm
+│   ├── product-detail.html     # Chi tiết và đánh giá sản phẩm
+│   ├── cart.html               # Giỏ hàng
+│   ├── checkout.html           # Luồng thanh toán demo
+│   ├── saved-products.html     # Yêu thích và so sánh
+│   ├── order-tracking.html     # Tra cứu đơn và lịch sử mua hàng
+│   ├── auth.html                # Đăng nhập / đăng ký demo
+│   ├── admin.html               # Giao diện quản trị
+│   ├── about.html, stores.html, customer-service.html,
+│   │   buying-guide.html, shipping.html, payment.html,
+│   │   returns.html, warranty.html, careers.html,
+│   │   news.html, reviews.html  # Trang thông tin và nội dung
+│   ├── assets/                  # Banner và ảnh giao diện
+│   ├── css/                     # CSS nền, thành phần, responsive và theo trang
+│   └── js/                      # Catalog và xử lý tương tác frontend
+├── backend/                     # API Node.js cho khu vực quản trị
+│   ├── data/db.json             # Dữ liệu JSON khởi tạo rỗng
+│   ├── server.js                # REST API
+│   ├── seed.js                  # Tạo lại dữ liệu khởi tạo
 │   └── package.json
-├── frontend/
-│   ├── admin.html         # Trang quản trị
-│   ├── auth.html          # Đăng nhập khách hàng và quản trị
-│   ├── index.html         # Trang chủ cửa hàng
-│   ├── products.html      # Danh sách sản phẩm
-│   ├── product-detail.html # Chi tiết sản phẩm
-│   ├── assets/            # Banner và ảnh nguồn giao diện
-│   ├── css/
-│   └── js/
+└── README.md
 ```
 
-## Chạy dự án
+### Một số tệp frontend chính
 
-1. Mở thư mục gốc `TMDT_FINAL` bằng Live Server để xem cửa hàng.
-2. Mở `http://127.0.0.1:5500/frontend/auth.html?next=admin`, nhập email `admin@techzone.vn` và mật khẩu tối thiểu 6 ký tự để vào trang quản trị. Đây là luồng minh họa phía trình duyệt, chưa xác thực tài khoản thật.
-3. Để trang quản trị gọi API và lưu dữ liệu, mở terminal thứ hai tại thư mục `backend` rồi chạy:
+- `frontend/js/catalog.js`: catalog sản phẩm mẫu và hàm dựng thẻ sản phẩm.
+- `frontend/js/products-page.js`: lọc theo danh mục, thương hiệu, khoảng giá; tìm kiếm và sắp xếp.
+- `frontend/js/cart.js`, `cart-page.js`: giỏ hàng lưu trong trình duyệt.
+- `frontend/js/saved-products.js`: danh sách yêu thích và tối đa 4 sản phẩm để so sánh.
+- `frontend/js/product-detail.js`: trang chi tiết, điều kiện đánh giá và thông tin sản phẩm.
+- `frontend/js/checkout.js`: giao diện nhập người nhận, giao hàng và phương thức thanh toán demo.
 
-   ```bash
-   npm start
-   ```
+## Chạy giao diện frontend
 
-   API chạy tại `http://127.0.0.1:3000`. Khi backend chưa chạy, trang admin vẫn mở nhưng chỉ hiển thị khung và các trạng thái rỗng; các thao tác lưu cần API.
+Frontend là HTML, CSS và JavaScript modules, không cần cài thư viện npm để xem cửa hàng.
 
-4. Muốn xóa dữ liệu backend và tạo lại bộ khung trống:
+1. Cài **Visual Studio Code** và extension **Live Server** nếu máy chưa có.
+2. Mở thư mục `TMDT_FINAL` bằng VS Code.
+3. Trong Explorer, mở thư mục `frontend` rồi nhấn chuột phải vào `index.html`.
+4. Chọn **Open with Live Server**.
+5. Trang chủ sẽ mở ở địa chỉ tương tự `http://127.0.0.1:5500/frontend/index.html`.
 
-   ```bash
-   npm run seed
-   ```
+Hãy mở `frontend/index.html`, không mở thư mục gốc trên trình duyệt. Nếu trình duyệt hiện danh sách thư mục, truy cập trực tiếp đường dẫn `/frontend/index.html`.
 
-## Trang quản trị
+Các trang khác có thể mở bằng cách chọn liên kết trên giao diện hoặc truy cập trực tiếp, ví dụ:
 
-Sau khi đăng nhập, thanh điều hướng bên trái có các màn hình tổng quan, phân tích, đơn hàng, sản phẩm, danh mục, khách hàng, khuyến mãi và cài đặt.
+- `http://127.0.0.1:5500/frontend/products.html`
+- `http://127.0.0.1:5500/frontend/product-detail.html?id=iphone-17-256gb`
+- `http://127.0.0.1:5500/frontend/cart.html`
+- `http://127.0.0.1:5500/frontend/order-tracking.html`
 
-Backend dùng Node.js built-in HTTP và file JSON, không cần cài thư viện ngoài. Dữ liệu được khởi tạo rỗng; trang storefront vẫn giữ catalog sản phẩm riêng. Phần đăng nhập quản trị chỉ là luồng demo phía trình duyệt, chưa có xác thực/phân quyền bảo mật hoặc database.
+> Nếu Live Server dùng cổng khác, giữ nguyên đường dẫn `/frontend/...` và thay số cổng theo URL hiển thị.
+
+## Các trang trong frontend
+
+| Trang | Tệp | Nội dung |
+|---|---|---|
+| Trang chủ | `frontend/index.html` | Banner, danh mục, deal, sản phẩm nổi bật, KOL review và tin công nghệ |
+| Danh sách sản phẩm | `frontend/products.html` | Tìm theo tên, lọc thương hiệu và khoảng giá, sắp xếp, chọn danh mục |
+| Chi tiết sản phẩm | `frontend/product-detail.html` | Giá mẫu, thông tin cơ bản, yêu thích/so sánh và phần đánh giá |
+| Giỏ hàng | `frontend/cart.html` | Thêm, xóa, tăng giảm số lượng sản phẩm |
+| Thanh toán | `frontend/checkout.html` | Thông tin giao nhận, phí giao minh họa, lựa chọn thanh toán và xác nhận demo |
+| Yêu thích và so sánh | `frontend/saved-products.html` | Danh sách yêu thích; bảng so sánh từ 2 đến 4 sản phẩm |
+| Tra cứu đơn hàng | `frontend/order-tracking.html` | Form tra cứu và khung lịch sử mua hàng; chưa truy vấn dữ liệu thật |
+| Tài khoản | `frontend/auth.html` | Giao diện đăng nhập và đăng ký demo |
+| Quản trị | `frontend/admin.html` | Dashboard quản trị; có thể đọc/ghi API khi backend đang chạy |
+| Cửa hàng gần bạn | `frontend/stores.html` | Danh sách địa điểm minh họa |
+| Hỗ trợ | `frontend/customer-service.html` | Trung tâm hỗ trợ và biểu mẫu demo |
+| Chuyện công nghệ | `frontend/news.html` | Trang bài viết công nghệ |
+| KOL review | `frontend/reviews.html` | Khung video review; URL video có thể được bổ sung sau |
+| Chính sách | `about.html`, `buying-guide.html`, `shipping.html`, `payment.html`, `returns.html`, `warranty.html`, `careers.html` trong `frontend/` | Các trang thông tin và hỗ trợ khách hàng |
+
+## Tương tác và dữ liệu demo
+
+- Tìm kiếm, lọc, sắp xếp, giỏ hàng, yêu thích và so sánh chạy ở phía trình duyệt.
+- Giỏ hàng, yêu thích và so sánh dùng `localStorage` của trình duyệt hiện tại; dữ liệu không đồng bộ giữa thiết bị hoặc người dùng.
+- Tên model trong catalog là các dòng sản phẩm thực tế. Giá, giảm giá, tồn kho, hình minh họa bằng emoji và các con số hiển thị trong catalog là dữ liệu mẫu, cần xác nhận trước khi kinh doanh.
+- Các banner hiện dùng tệp trong `frontend/assets/banners/`; ảnh nguồn được giữ trong `frontend/assets/source-images/`.
+- Không nhập thông tin cá nhân hoặc thanh toán thật vào các biểu mẫu demo.
+
+## Backend hiện có
+
+Backend là dự án Node.js độc lập trong `backend/`. Nó dùng HTTP module có sẵn của Node và tệp JSON, không cần cài package ngoài. Yêu cầu Node.js 18 trở lên.
+
+Chỉ cần chạy backend nếu muốn dùng API cho giao diện quản trị:
+
+```powershell
+cd backend
+npm start
+```
+
+API mặc định tại `http://127.0.0.1:3000`. Có thể xem trạng thái ở `http://127.0.0.1:3000/api/health`.
+
+Các endpoint được mô tả chi tiết trong [`backend/README.md`](backend/README.md), bao gồm dữ liệu tổng quan, sản phẩm, tồn kho, đơn hàng, khách hàng, danh mục, khuyến mãi và cài đặt.
+
+> Lệnh `npm run seed` khởi tạo lại `backend/data/db.json` về dữ liệu rỗng và có thể xóa dữ liệu API đã nhập. Chỉ dùng khi muốn reset dữ liệu.
+
+## Giới hạn bản demo
+
+Các mục sau chưa hoàn chỉnh để dùng cho bán hàng thật:
+
+- Đăng nhập và phân quyền bảo mật.
+- Tạo đơn hàng và lưu thông tin giao hàng.
+- Cổng thanh toán, chuyển khoản và đối soát.
+- Tra cứu trạng thái đơn, lịch sử mua hàng và xác minh người mua.
+- Gửi đánh giá chỉ khi đơn đã được giao cho tài khoản đã mua.
+- Đồng bộ tồn kho, giá và sản phẩm với backend.
+
+Những phần trên cần tích hợp backend và dịch vụ liên quan. Hiện tại frontend chỉ thể hiện giao diện hoặc phản hồi demo, không tạo giao dịch thật.
