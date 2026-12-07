@@ -33,9 +33,11 @@ list.addEventListener('click', event => {
   renderCart();
 });
 
-document.querySelector('#checkoutButton').addEventListener('click', () => {
-  if (!getCartItems().length) return toast('Giỏ hàng đang trống.');
-  toast('Đặt hàng demo: cần kết nối backend để thanh toán.');
+document.querySelector('#checkoutButton').addEventListener('click', event => {
+  if (!getCartItems().length) {
+    event.preventDefault();
+    toast('Giỏ hàng đang trống.');
+  }
 });
 
 renderCart();

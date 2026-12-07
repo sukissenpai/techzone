@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#087bb9" />
+  <title>Thanh toán | TechZone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+  <link rel="stylesheet" href="css/pages.css" />
+  <link rel="stylesheet" href="css/checkout.css" />
+  <link rel="stylesheet" href="css/floating-actions.css" />
+  <link rel="stylesheet" href="css/motion.css" />
+</head>
+<body>
+  <div class="topline"><div class="container topline-inner"><span>✦ Hoàn tất đơn hàng TechZone</span><div><a href="customer-service.html">Cần hỗ trợ?</a></div></div></div>
+  <header class="site-header"><div class="container header-main">
+    <a class="brand" href="index.html"><span class="brand-icon">T</span><span>tech<span>zone</span><small>TECHNOLOGY STORE</small></span></a>
+    <a class="checkout-back" href="cart.html">← Quay lại giỏ hàng</a>
+    <a class="head-link cart" href="cart.html"><span class="head-icon">🛍<em id="cartCount">0</em></span><span>Giỏ<br /><b>hàng</b></span></a>
+  </div></header>
+
+  <main class="container page-wrap checkout-page">
+    <div class="checkout-heading"><div><span class="section-kicker">AN TOÀN · NHANH CHÓNG</span><h1>Hoàn tất đơn hàng</h1><p>Kiểm tra thông tin giao hàng và phương thức thanh toán.</p></div><div class="checkout-steps" id="checkoutSteps"><span class="complete"><i>1</i> Giỏ hàng</span><b></b><span class="active"><i>2</i> Giao hàng</span><b></b><span><i>3</i> Hoàn tất</span></div></div>
+    <div id="checkoutRoot"><div class="checkout-loading">Đang tải giỏ hàng…</div></div>
+  </main>
+
+  <footer class="page-footer"><div class="container"><a href="cart.html">← Quay lại giỏ hàng</a><span>© 2026 TechZone · Thanh toán an toàn</span></div></footer>
+  <div class="toast" id="toast" role="status"></div>
+  <script type="module" src="js/checkout.js"></script>
+  <script type="module" src="js/floating-actions.js"></script>
+  <script type="module" src="js/motion.js"></script>
+</body>
+</html>
