@@ -57,15 +57,13 @@ export const money = value => new Intl.NumberFormat('vi-VN').format(value) + 'đ
 
 export function productCard(product, index=0) {
   return `<article class="product-card" data-type="${product.type}">
-    <a class="product-detail-link" href="product-detail.html?id=${encodeURIComponent(product.id)}" aria-label="Xem chi tiết ${product.name}">
-      <div class="product-visual" style="background:linear-gradient(145deg,#fff,${product.color})"><span class="emoji-product">${product.emoji}</span><span class="badge">${product.badge}</span><span class="wish" aria-hidden="true">♡</span></div>
-      <div class="product-name">${product.name}</div>
-    </a>
+    <div class="product-visual" style="background:linear-gradient(145deg,#fff,${product.color})"><a class="product-detail-link" href="product-detail.html?id=${encodeURIComponent(product.id)}" aria-label="Xem chi tiết ${product.name}"><span class="emoji-product">${product.emoji}</span></a><span class="badge">${product.badge}</span><button class="wish-toggle" type="button" data-wishlist="${product.id}" aria-label="Thêm ${product.name} vào yêu thích" aria-pressed="false">♡</button></div>
+    <a class="product-name product-title-link" href="product-detail.html?id=${encodeURIComponent(product.id)}">${product.name}</a>
     <div class="product-desc">${product.desc}</div>
     <div class="stars">★★★★★ <span>(${42 + index * 17})</span></div>
     <div class="price-line"><span class="price">${money(product.price)}</span></div>
     <div><span class="old-price">${money(product.old)}</span> <span class="discount">${product.off}</span></div>
-    <button class="buy-btn" data-product="${product.name}">Thêm vào giỏ hàng</button>
+    <div class="product-card-actions"><button class="compare-toggle" type="button" data-compare="${product.id}" aria-pressed="false">⇄ So sánh</button><button class="buy-btn" data-product="${product.name}">Thêm vào giỏ hàng</button></div>
   </article>`;
 }
 
@@ -80,4 +78,5 @@ export function renderProducts(filter = 'Tất cả', query = '') {
   const best = document.querySelector('#bestProducts');
   if (deals) deals.innerHTML = markup;
   if (best) best.innerHTML = markup;
+  document.dispatchEvent(new CustomEvent('techzone:products-rendered'));
 }

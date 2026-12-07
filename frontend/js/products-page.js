@@ -57,6 +57,7 @@ function render() {
   document.querySelector('#activeCategory').textContent = filters.join(' · ');
   document.querySelectorAll('#categoryLinks a').forEach(link => link.classList.toggle('active', link.dataset.category === selectedCategory));
   grid.innerHTML = results.length ? results.map(productCard).join('') : '<div class="listing-empty"><span>⌕</span><b>Không tìm thấy sản phẩm phù hợp</b><small>Hãy thử từ khóa hoặc danh mục khác.</small></div>';
+  document.dispatchEvent(new CustomEvent('techzone:products-rendered'));
 }
 
 grid.addEventListener('click', event => {

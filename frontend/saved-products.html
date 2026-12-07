@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#087bb9" />
+  <title>Yêu thích và so sánh | TechZone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+  <link rel="stylesheet" href="css/pages.css" />
+  <link rel="stylesheet" href="css/listing.css" />
+  <link rel="stylesheet" href="css/saved-products.css" />
+  <link rel="stylesheet" href="css/floating-actions.css" />
+  <link rel="stylesheet" href="css/motion.css" />
+</head>
+<body>
+  <div class="topline"><div class="container topline-inner"><span>✦ Sản phẩm bạn quan tâm</span><div><a href="customer-service.html">Hỗ trợ khách hàng</a></div></div></div>
+  <header class="site-header"><div class="container header-main"><a class="brand" href="index.html"><span class="brand-icon">T</span><span>tech<span>zone</span><small>TECHNOLOGY STORE</small></span></a><form class="search" action="products.html"><input name="q" type="search" placeholder="Bạn muốn tìm sản phẩm nào?" /><button aria-label="Tìm kiếm">⌕</button></form><a class="head-link" href="stores.html"><span class="head-icon">⌖</span><span>Cửa hàng<br /><b>gần bạn</b></span></a><a class="head-link" href="auth.html"><span class="head-icon">♙</span><span>Tài khoản</span></a><a class="head-link cart" href="cart.html"><span class="head-icon">🛍<em id="cartCount">0</em></span><span>Giỏ<br /><b>hàng</b></span></a></div><nav class="container quick-nav"><a href="index.html#deals">⚡ Deal sốc mỗi ngày</a><a href="products.html?category=Tất%20cả">Sản phẩm</a><a href="stores.html">Cửa hàng gần bạn</a><a href="saved-products.html">♡ Yêu thích &amp; so sánh <span id="savedCount" class="saved-count"></span></a></nav></header>
+  <main class="container page-wrap saved-page"><div class="breadcrumb"><a href="index.html">Trang chủ</a><span>›</span><b>Yêu thích và so sánh</b></div><div class="saved-heading"><span class="section-kicker">LƯU LẠI ĐỂ XEM SAU</span><h1>Yêu thích và so sánh</h1><p>Lưu sản phẩm yêu thích và xem nhanh sự khác nhau giữa các lựa chọn.</p></div><section id="savedProductsRoot"></section></main>
+  <footer class="page-footer"><div class="container"><a href="products.html?category=Tất%20cả">← Tiếp tục mua sắm</a><span>Danh sách được lưu trên trình duyệt này.</span></div></footer>
+  <div class="toast" id="toast" role="status"></div>
+  <script type="module" src="js/saved-products.js"></script>
+  <script type="module" src="js/floating-actions.js"></script>
+  <script type="module" src="js/motion.js"></script>
+</body>
+</html>
