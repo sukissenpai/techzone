@@ -46,7 +46,10 @@ const newsItems = [
   ['Mẹo chụp ảnh đẹp hơn bằng điện thoại','chup-anh-dep'],['Chọn tai nghe cho học tập và làm việc','chon-tai-nghe']
 ];
 
-function productUrl(name) { return `products.html?q=${encodeURIComponent(name)}`; }
+function productUrl(name) {
+  const product = products.find(item => item.name === name);
+  return product ? `product-detail.html?id=${encodeURIComponent(product.id)}` : `products.html?q=${encodeURIComponent(name)}`;
+}
 function categoryUrl(name) { return `products.html?category=${encodeURIComponent(name)}`; }
 
 function renderMegaContent(item) {

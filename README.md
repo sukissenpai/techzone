@@ -15,9 +15,11 @@ TMDT_FINAL/
 │   ├── admin.html         # Trang quản trị
 │   ├── auth.html          # Đăng nhập khách hàng và quản trị
 │   ├── index.html         # Trang chủ cửa hàng
+│   ├── products.html      # Danh sách sản phẩm
+│   ├── product-detail.html # Chi tiết sản phẩm
+│   ├── assets/            # Banner và ảnh nguồn giao diện
 │   ├── css/
 │   └── js/
-└── ảnh/
 ```
 
 ## Chạy dự án
@@ -30,7 +32,7 @@ TMDT_FINAL/
    npm start
    ```
 
-   API chạy tại `http://127.0.0.1:3000`. Nếu chưa bật API, giao diện quản trị đọc cấu trúc dữ liệu rỗng từ `backend/data/db.json` khi Live Server được mở ở thư mục gốc project.
+   API chạy tại `http://127.0.0.1:3000`. Khi backend chưa chạy, trang admin vẫn mở nhưng chỉ hiển thị khung và các trạng thái rỗng; các thao tác lưu cần API.
 
 4. Muốn xóa dữ liệu backend và tạo lại bộ khung trống:
 

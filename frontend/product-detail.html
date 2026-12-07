@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#087bb9" />
+  <title>Chi tiết sản phẩm | TechZone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+  <link rel="stylesheet" href="css/pages.css" />
+  <link rel="stylesheet" href="css/listing.css" />
+  <link rel="stylesheet" href="css/product-detail.css" />
+  <link rel="stylesheet" href="css/floating-actions.css" />
+  <link rel="stylesheet" href="css/motion.css" />
+</head>
+<body>
+  <div class="topline"><div class="container topline-inner"><span>✦ Ưu đãi cuối tuần · Giá tốt mỗi ngày</span><div><a href="index.html#uudai">Ưu đãi thành viên</a><i></i><a href="customer-service.html">Hỗ trợ khách hàng</a></div></div></div>
+  <header class="site-header"><div class="container header-main">
+    <a class="brand" href="index.html"><span class="brand-icon">T</span><span>tech<span>zone</span><small>TECHNOLOGY STORE</small></span></a>
+    <form class="search" action="products.html"><input name="q" type="search" placeholder="Bạn muốn tìm sản phẩm nào?" /><button aria-label="Tìm kiếm">⌕</button></form>
+    <a class="head-link" href="stores.html"><span class="head-icon">⌖</span><span>Cửa hàng<br /><b>gần bạn</b></span></a>
+    <a class="head-link" href="auth.html"><span class="head-icon">♙</span><span>Đăng nhập<br /><b>Tài khoản</b></span></a>
+    <a class="head-link cart" href="cart.html"><span class="head-icon">🛍<em id="cartCount">0</em></span><span>Giỏ<br /><b>hàng</b></span></a>
+  </div><nav class="container quick-nav"><a href="index.html#deals">⚡ Deal sốc mỗi ngày</a><a href="products.html?category=Tất%20cả">Sản phẩm</a><a href="stores.html">Cửa hàng gần bạn</a><a href="reviews.html">KOL review</a><a href="news.html">Chuyện công nghệ</a></nav></header>
+
+  <main class="container page-wrap product-detail-page">
+    <div class="breadcrumb" id="productBreadcrumb"><a href="index.html">Trang chủ</a><span>›</span><a href="products.html">Sản phẩm</a><span>›</span><b>Chi tiết</b></div>
+    <div id="productDetailRoot"><div class="product-detail-loading">Đang tải thông tin sản phẩm…</div></div>
+  </main>
+
+  <footer class="page-footer"><div class="container"><a href="products.html">← Quay lại danh sách sản phẩm</a><span>© 2026 TechZone · Thông tin giá và ưu đãi trong bản mẫu có thể cần cập nhật.</span></div></footer>
+  <div class="toast" id="toast" role="status"></div>
+  <script type="module" src="js/product-detail.js"></script>
+  <script type="module" src="js/floating-actions.js"></script>
+  <script type="module" src="js/motion.js"></script>
+</body>
+</html>

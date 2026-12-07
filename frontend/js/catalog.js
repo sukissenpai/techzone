@@ -57,8 +57,11 @@ export const money = value => new Intl.NumberFormat('vi-VN').format(value) + 'đ
 
 export function productCard(product, index=0) {
   return `<article class="product-card" data-type="${product.type}">
-    <div class="product-visual" style="background:linear-gradient(145deg,#fff,${product.color})"><span class="emoji-product">${product.emoji}</span><span class="badge">${product.badge}</span><span class="wish">♡</span></div>
-    <div class="product-name">${product.name}</div><div class="product-desc">${product.desc}</div>
+    <a class="product-detail-link" href="product-detail.html?id=${encodeURIComponent(product.id)}" aria-label="Xem chi tiết ${product.name}">
+      <div class="product-visual" style="background:linear-gradient(145deg,#fff,${product.color})"><span class="emoji-product">${product.emoji}</span><span class="badge">${product.badge}</span><span class="wish" aria-hidden="true">♡</span></div>
+      <div class="product-name">${product.name}</div>
+    </a>
+    <div class="product-desc">${product.desc}</div>
     <div class="stars">★★★★★ <span>(${42 + index * 17})</span></div>
     <div class="price-line"><span class="price">${money(product.price)}</span></div>
     <div><span class="old-price">${money(product.old)}</span> <span class="discount">${product.off}</span></div>

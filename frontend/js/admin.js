@@ -18,7 +18,6 @@ let toastTimer;
 function applyDatabase(db){orders=db.orders||[];customers=db.customers||[];inventory=db.products||[];promotions=db.promotions||[];summary=db.summary||summary;salesTrend=db.salesTrend||[];channels=db.channels||[];bestSellers=db.bestSellers||[];adminCategories=db.categories||[];storeSettings=db.settings||storeSettings}
 async function loadAdminData(){
   try{const response=await fetch(`${API_BASE}/bootstrap`);if(response.ok){applyDatabase(await response.json());backendAvailable=true;renderRoute();return}}catch{}
-  try{const response=await fetch('../backend/data/db.json');if(response.ok){applyDatabase(await response.json());renderRoute();return}}catch{}
   renderRoute();toast('Không tải được backend. Hãy chạy API tại cổng 3000 để quản lý dữ liệu.')
 }
 async function apiRequest(path,options={}){const response=await fetch(`${API_BASE}${path}`,{...options,headers:{'Content-Type':'application/json',...options.headers}});const result=await response.json();if(!response.ok)throw new Error(result.error||'API request failed');return result}
