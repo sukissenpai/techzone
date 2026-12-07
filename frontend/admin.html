@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#087bb9" />
+  <title>Quản trị TechZone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/admin.css" />
+  <script>if(sessionStorage.getItem('techzone-admin-session')!=='1')location.replace('auth.html?next=admin');</script>
+</head>
+<body class="admin-body">
+  <div class="admin-shell">
+    <aside class="admin-sidebar" id="adminSidebar">
+      <a class="admin-brand" href="index.html"><span class="admin-brand-mark">T</span><span>tech<span>zone</span><small>ADMIN CONSOLE</small></span></a>
+      <div class="admin-store-chip"><span class="store-live-dot"></span><span><b>TechZone Store</b><small>Hệ thống bán lẻ</small></span><span class="store-chevron">⌄</span></div>
+      <nav class="admin-nav" aria-label="Điều hướng trang quản trị">
+        <small class="nav-caption">TỔNG QUAN</small>
+        <a href="#/dashboard" data-route="dashboard"><span>▦</span>Tổng quan</a>
+        <a href="#/analytics" data-route="analytics"><span>◷</span>Phân tích bán hàng</a>
+        <small class="nav-caption">QUẢN LÝ CỬA HÀNG</small>
+        <a href="#/orders" data-route="orders"><span>▤</span>Đơn hàng <i class="nav-count">0</i></a>
+        <a href="#/products" data-route="products"><span>▣</span>Sản phẩm</a>
+        <a href="#/categories" data-route="categories"><span>☷</span>Danh mục</a>
+        <a href="#/customers" data-route="customers"><span>♙</span>Khách hàng</a>
+        <a href="#/promotions" data-route="promotions"><span>％</span>Khuyến mãi</a>
+        <small class="nav-caption">HỆ THỐNG</small>
+        <a href="#/settings" data-route="settings"><span>⚙</span>Cài đặt</a>
+      </nav>
+      <div class="sidebar-help"><span>✦</span><b>Cần hỗ trợ?</b><small>Liên hệ đội ngũ TechZone</small><a href="customer-service.html">Trung tâm hỗ trợ →</a></div>
+      <a class="admin-profile" href="auth.html?logout=1"><span class="admin-avatar">AD</span><span><b>Quản trị viên</b><small>Đăng xuất</small></span><span class="profile-more">↗</span></a>
+    </aside>
+
+    <main class="admin-main">
+      <header class="admin-topbar">
+        <button class="sidebar-toggle" id="sidebarToggle" aria-label="Mở hoặc đóng menu">☰</button>
+        <div class="admin-breadcrumb"><span>TechZone</span><b>/</b><strong id="currentSection">Tổng quan</strong></div>
+        <div class="admin-top-actions">
+          <label class="admin-search"><span>⌕</span><input id="globalSearch" type="search" placeholder="Tìm kiếm nhanh..." /><kbd>⌘ K</kbd></label>
+          <button class="top-icon" aria-label="Thông báo">♧<i></i></button>
+          <a class="store-preview" href="index.html" target="_blank" rel="noopener">↗ <span>Xem cửa hàng</span></a>
+        </div>
+      </header>
+      <section class="admin-content" id="adminView" aria-live="polite"></section>
+      <footer class="admin-footer"><span>© 2026 TechZone Admin</span><span>Giao diện quản trị · Kết nối API backend</span></footer>
+    </main>
+  </div>
+  <div class="admin-toast" id="adminToast" role="status"></div>
+  <div class="admin-modal-wrap" id="productModal" hidden>
+    <form class="admin-modal" id="productForm">
+      <div class="modal-head"><div><span class="page-eyebrow">KHO SẢN PHẨM</span><h2>Thêm sản phẩm mới</h2></div><button type="button" class="modal-close" data-close-modal aria-label="Đóng">×</button></div>
+      <label>Tên sản phẩm<input name="name" required placeholder="Nhập tên sản phẩm" /></label>
+      <div class="form-row"><label>Danh mục<select name="category"><option>Điện thoại, Tablet</option><option>Laptop</option><option>Âm thanh, tai nghe</option><option>Đồng hồ, camera</option><option>Phụ kiện</option><option>PC, màn hình</option><option>Tivi, điện máy</option></select></label><label>Giá bán (₫)<input name="price" type="number" min="1" required placeholder="19990000" /></label></div>
+      <div class="form-row"><label>Tồn kho<input name="stock" type="number" min="0" value="10" required /></label><label>Biểu tượng<input name="emoji" maxlength="4" value="📱" /></label></div>
+      <div class="modal-actions"><button type="button" class="button-quiet" data-close-modal>Hủy</button><button class="button-primary">Lưu sản phẩm</button></div>
+    </form>
+  </div>
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>

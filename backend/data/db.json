@@ -1,0 +1,27 @@
+{
+  "summary": {
+    "todayRevenue": 0,
+    "ordersToday": 0,
+    "newCustomers": 0,
+    "averageOrder": 0,
+    "monthRevenue": 0,
+    "monthOrders": 0,
+    "conversionRate": 0,
+    "cancellationRate": 0
+  },
+  "salesTrend": [],
+  "channels": [],
+  "bestSellers": [],
+  "categories": [],
+  "products": [],
+  "orders": [],
+  "customers": [],
+  "promotions": [],
+  "settings": {
+    "name": "",
+    "email": "",
+    "phone": "",
+    "address": "",
+    "description": ""
+  }
+}
