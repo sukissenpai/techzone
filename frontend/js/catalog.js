@@ -60,7 +60,7 @@ export function productCard(product, index=0) {
     <div class="product-visual" style="background:linear-gradient(145deg,#fff,${product.color})"><a class="product-detail-link" href="product-detail.html?id=${encodeURIComponent(product.id)}" aria-label="Xem chi tiết ${product.name}"><span class="emoji-product">${product.emoji}</span></a><span class="badge">${product.badge}</span><button class="wish-toggle" type="button" data-wishlist="${product.id}" aria-label="Thêm ${product.name} vào yêu thích" aria-pressed="false">♡</button></div>
     <a class="product-name product-title-link" href="product-detail.html?id=${encodeURIComponent(product.id)}">${product.name}</a>
     <div class="product-desc">${product.desc}</div>
-    <div class="stars">★★★★★ <span>(${42 + index * 17})</span></div>
+    <div class="product-rating-stars" aria-label="Chưa có đánh giá">☆☆☆☆☆</div>
     <div class="price-line"><span class="price">${money(product.price)}</span></div>
     <div><span class="old-price">${money(product.old)}</span> <span class="discount">${product.off}</span></div>
     <div class="product-card-actions"><button class="compare-toggle" type="button" data-compare="${product.id}" aria-pressed="false">⇄ So sánh</button><button class="buy-btn" data-product="${product.name}">Thêm vào giỏ hàng</button></div>

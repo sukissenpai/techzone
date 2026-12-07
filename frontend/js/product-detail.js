@@ -27,6 +27,10 @@ function specificationPanel(item){
   return `<h2>Thông tin cơ bản</h2><table class="detail-spec-table"><tbody><tr><th>Tên sản phẩm</th><td>${item.name}</td></tr><tr><th>Thương hiệu</th><td>${brandName(item.name)}</td></tr><tr><th>Danh mục</th><td>${item.category}</td></tr><tr><th>Tình trạng</th><td>${condition}</td></tr><tr><th>Bảo hành</th><td>${item.desc}</td></tr></tbody></table><p class="detail-data-note">Thông số kỹ thuật chi tiết như chip, màn hình, dung lượng và màu sắc chưa có trong catalog frontend nên chưa hiển thị ở đây.</p>`;
 }
 
+function reviewPanel(){
+  return `<div class="detail-tab-panel customer-reviews-panel" role="tabpanel" data-detail-panel="reviews" hidden><div class="review-summary"><div><span class="section-kicker">ĐÁNH GIÁ NGƯỜI DÙNG</span><h2>Đánh giá sản phẩm</h2><p>Chỉ khách đã mua sản phẩm mới đủ điều kiện gửi đánh giá.</p></div><div class="review-score"><strong>—</strong><span>☆☆☆☆☆</span><small>Chưa có đánh giá xác thực</small></div></div><div class="review-eligibility"><span class="review-lock-icon">♙</span><div><b>Đánh giá dành cho khách hàng đã mua</b><p>Bạn cần đăng nhập bằng tài khoản đã đặt và nhận sản phẩm này. Hệ thống hiện chưa kết nối xác minh đơn hàng, vì vậy chức năng gửi đánh giá đang khóa.</p><a href="auth.html">Đăng nhập tài khoản <span>→</span></a></div></div></div>`;
+}
+
 function render(){
   if(!product){unavailable();return}
   document.title=`${product.name} | TechZone`;
@@ -40,7 +44,7 @@ function render(){
 
   root.innerHTML=`<section class="product-detail-top">
     <div class="detail-gallery"><div class="detail-main-visual" style="--product-tint:${product.color||'#eaf5fb'}"><span class="detail-product-badge">${product.badge||'TechZone'}</span><div class="detail-product-emoji" aria-label="Hình minh họa ${product.name}">${product.emoji||'▣'}</div><small class="detail-art-caption">Hình minh họa · Ảnh sản phẩm đang được cập nhật</small></div><div class="detail-gallery-foot"><span><i></i> Catalog frontend</span><a href="${categoryHref}">Xem thêm ${category?.name||'sản phẩm'} →</a></div></div>
-    <section class="detail-summary"><span class="detail-category">${category?.icon||'▣'} ${product.category}</span><h1>${product.name}</h1><div class="detail-meta"><span>${brandName(product.name)}</span><span class="detail-rating">Đánh giá đang cập nhật</span><span>Mã: ${product.id}</span></div>
+    <section class="detail-summary"><span class="detail-category">${category?.icon||'▣'} ${product.category}</span><h1>${product.name}</h1><div class="detail-meta"><span>${brandName(product.name)}</span><span class="detail-rating-stars" aria-label="Chưa có đánh giá">☆☆☆☆☆</span><span>Mã: ${product.id}</span></div>
       <div class="detail-price-box"><div class="detail-price-line"><strong class="detail-price">${money(product.price)}</strong>${oldPrice>product.price?`<span class="detail-old-price">${money(oldPrice)}</span><span class="detail-saving">-${saving}%</span>`:''}</div><small class="detail-price-note">Giá và ưu đãi đang dùng dữ liệu catalog giao diện; cần xác nhận trước khi kinh doanh thực tế.</small></div>
       <div class="detail-stock-row"><span class="detail-stock-dot"></span>Tình trạng kho sẽ được xác nhận khi xử lý đơn</div>
       <div class="detail-benefits"><div class="detail-benefit"><span>✓</span><div><b>Thông tin bảo hành</b>${description}</div></div><div class="detail-benefit"><span>⌖</span><div><b>Giao hàng</b><a href="shipping.html">Xem chính sách giao hàng</a></div></div></div>
@@ -48,13 +52,22 @@ function render(){
       <p class="detail-payment-note">Thông tin tồn kho, phiên bản và giá cuối cùng sẽ được xác nhận trước khi thanh toán.</p>
     </section>
   </section>
-  <section class="product-information"><div class="detail-tabs" role="tablist" aria-label="Thông tin sản phẩm"><button class="active" type="button" role="tab" aria-selected="true" data-detail-tab="overview">Mô tả sản phẩm</button><button type="button" role="tab" aria-selected="false" data-detail-tab="specifications">Thông tin cơ bản</button><button type="button" role="tab" aria-selected="false" data-detail-tab="reviews">Đánh giá</button></div><div class="detail-tab-panel" role="tabpanel" data-detail-panel="overview"><h2>${product.name}</h2><p>${description}</p><p>Danh mục: <a href="${categoryHref}">${product.category}</a>. Thông tin chi tiết sẽ được bổ sung trong catalog sản phẩm.</p></div><div class="detail-tab-panel" role="tabpanel" data-detail-panel="specifications" hidden>${specificationPanel(product)}</div><div class="detail-tab-panel" role="tabpanel" data-detail-panel="reviews" hidden><h2>Đánh giá sản phẩm</h2><p>Chưa có đánh giá được kết nối với sản phẩm này.</p><p class="detail-data-note">Khi có dữ liệu đánh giá, phần nhận xét và điểm sao sẽ hiển thị tại đây.</p></div></section>
+  <section class="product-information" id="productReviews"><div class="detail-tabs" role="tablist" aria-label="Thông tin sản phẩm"><button class="active" type="button" role="tab" aria-selected="true" data-detail-tab="overview">Mô tả sản phẩm</button><button type="button" role="tab" aria-selected="false" data-detail-tab="specifications">Thông tin cơ bản</button><button type="button" role="tab" aria-selected="false" data-detail-tab="reviews">Đánh giá</button></div><div class="detail-tab-panel" role="tabpanel" data-detail-panel="overview"><h2>${product.name}</h2><p>${description}</p><p>Danh mục: <a href="${categoryHref}">${product.category}</a>. Thông tin chi tiết sẽ được bổ sung trong catalog sản phẩm.</p></div><div class="detail-tab-panel" role="tabpanel" data-detail-panel="specifications" hidden>${specificationPanel(product)}</div>${reviewPanel()}</section>
   ${related.length?`<section class="related-products"><div class="section-heading"><div><span class="section-kicker">CÓ THỂ BẠN CŨNG QUAN TÂM</span><h2>Sản phẩm liên quan</h2></div><a class="see-all" href="${categoryHref}">Xem danh mục <b>→</b></a></div><div class="product-grid">${related.map(productCard).join('')}</div></section>`:''}`;
 
   root.querySelectorAll('[data-detail-tab]').forEach(tab=>tab.addEventListener('click',()=>{
     root.querySelectorAll('[data-detail-tab]').forEach(item=>{const active=item===tab;item.classList.toggle('active',active);item.setAttribute('aria-selected',String(active))});
     root.querySelectorAll('[data-detail-panel]').forEach(panel=>{panel.hidden=panel.dataset.detailPanel!==tab.dataset.detailTab});
   }));
+  root.querySelector('[data-open-reviews]')?.addEventListener('click',event=>{
+    event.preventDefault();
+    root.querySelector('[data-detail-tab="reviews"]').click();
+    document.querySelector('#productReviews').scrollIntoView({behavior:'smooth',block:'start'});
+  });
+  if(location.hash==='#productReviews'){
+    root.querySelector('[data-detail-tab="reviews"]').click();
+    requestAnimationFrame(()=>document.querySelector('#productReviews').scrollIntoView({behavior:'smooth',block:'start'}));
+  }
   root.querySelectorAll('[data-quantity]').forEach(button=>button.addEventListener('click',()=>{
     const input=root.querySelector('#quantityInput');
     const next=Number(input.value||1)+(button.dataset.quantity==='plus'?1:-1);
