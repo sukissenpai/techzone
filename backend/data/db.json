@@ -12,16 +12,1059 @@
   "salesTrend": [],
   "channels": [],
   "bestSellers": [],
-  "categories": [],
-  "products": [],
+  "categories": [
+    {
+      "name": "Điện thoại, Tablet",
+      "icon": "▣"
+    },
+    {
+      "name": "Laptop",
+      "icon": "▱"
+    },
+    {
+      "name": "Âm thanh, tai nghe",
+      "icon": "♫"
+    },
+    {
+      "name": "Đồng hồ, camera",
+      "icon": "◷"
+    },
+    {
+      "name": "Gia dụng, làm đẹp",
+      "icon": "⌂"
+    },
+    {
+      "name": "Phụ kiện",
+      "icon": "⌁"
+    },
+    {
+      "name": "PC, màn hình",
+      "icon": "▤"
+    },
+    {
+      "name": "Tivi, điện máy",
+      "icon": "▣"
+    },
+    {
+      "name": "Thu cũ đổi mới",
+      "icon": "♻"
+    },
+    {
+      "name": "Hàng cũ",
+      "icon": "▣"
+    },
+    {
+      "name": "Khuyến mãi",
+      "icon": "％"
+    }
+  ],
+  "products": [
+    {
+      "id": "iphone-17-256gb",
+      "name": "iPhone 17 256GB",
+      "type": "Điện thoại",
+      "category": "Điện thoại, Tablet",
+      "categories": [
+        "Điện thoại, Tablet",
+        "Thu cũ đổi mới",
+        "Khuyến mãi"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 28990000,
+      "old": 31310000,
+      "off": "Ưu đãi",
+      "emoji": "📱",
+      "color": "#eaf5fb",
+      "badge": "Khuyến mãi",
+      "brand": "Apple",
+      "stock": 20
+    },
+    {
+      "id": "iphone-17-pro-256gb",
+      "name": "iPhone 17 Pro 256GB",
+      "type": "Điện thoại",
+      "category": "Điện thoại, Tablet",
+      "categories": [
+        "Điện thoại, Tablet",
+        "Thu cũ đổi mới",
+        "Khuyến mãi"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 34990000,
+      "old": 37790000,
+      "off": "Ưu đãi",
+      "emoji": "📱",
+      "color": "#eaf5fb",
+      "badge": "Khuyến mãi",
+      "brand": "Apple",
+      "stock": 20
+    },
+    {
+      "id": "samsung-galaxy-s26-256gb",
+      "name": "Samsung Galaxy S26 256GB",
+      "type": "Điện thoại",
+      "category": "Điện thoại, Tablet",
+      "categories": [
+        "Điện thoại, Tablet",
+        "Thu cũ đổi mới"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 23990000,
+      "old": 25910000,
+      "off": "Ưu đãi",
+      "emoji": "📱",
+      "color": "#eaf5fb",
+      "badge": "Trợ giá thu cũ",
+      "brand": "Samsung",
+      "stock": 20
+    },
+    {
+      "id": "samsung-galaxy-z-fold7-256gb",
+      "name": "Samsung Galaxy Z Fold7 256GB",
+      "type": "Điện thoại",
+      "category": "Điện thoại, Tablet",
+      "categories": [
+        "Điện thoại, Tablet",
+        "Thu cũ đổi mới"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 50990000,
+      "old": 55070000,
+      "off": "Ưu đãi",
+      "emoji": "📱",
+      "color": "#eaf5fb",
+      "badge": "Trợ giá thu cũ",
+      "brand": "Samsung",
+      "stock": 20
+    },
+    {
+      "id": "xiaomi-15t-256gb",
+      "name": "Xiaomi 15T 256GB",
+      "type": "Điện thoại",
+      "category": "Điện thoại, Tablet",
+      "categories": [
+        "Điện thoại, Tablet",
+        "Thu cũ đổi mới"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 14990000,
+      "old": 16190000,
+      "off": "Ưu đãi",
+      "emoji": "📱",
+      "color": "#eaf5fb",
+      "badge": "Trợ giá thu cũ",
+      "brand": "Xiaomi",
+      "stock": 20
+    },
+    {
+      "id": "xiaomi-pad-8-128gb",
+      "name": "Xiaomi Pad 8 128GB",
+      "type": "Tablet",
+      "category": "Điện thoại, Tablet",
+      "categories": [
+        "Điện thoại, Tablet"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 11290000,
+      "old": 12190000,
+      "off": "Ưu đãi",
+      "emoji": "▯",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Xiaomi",
+      "stock": 20
+    },
+    {
+      "id": "macbook-neo",
+      "name": "MacBook Neo",
+      "type": "Laptop",
+      "category": "Laptop",
+      "categories": [
+        "Laptop",
+        "Thu cũ đổi mới",
+        "Khuyến mãi"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 19490000,
+      "old": 21050000,
+      "off": "Ưu đãi",
+      "emoji": "💻",
+      "color": "#eaf5fb",
+      "badge": "Khuyến mãi",
+      "brand": "Mac",
+      "stock": 20
+    },
+    {
+      "id": "macbook-air-13-inch-m5",
+      "name": "MacBook Air 13-inch M5",
+      "type": "Laptop",
+      "category": "Laptop",
+      "categories": [
+        "Laptop"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 35999000,
+      "old": 38880000,
+      "off": "Ưu đãi",
+      "emoji": "💻",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Mac",
+      "stock": 20
+    },
+    {
+      "id": "macbook-pro-14-inch",
+      "name": "MacBook Pro 14-inch",
+      "type": "Laptop",
+      "category": "Laptop",
+      "categories": [
+        "Laptop"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 54999000,
+      "old": 59400000,
+      "off": "Ưu đãi",
+      "emoji": "💻",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Mac",
+      "stock": 20
+    },
+    {
+      "id": "asus-zenbook-14-oled-um3406",
+      "name": "ASUS Zenbook 14 OLED UM3406",
+      "type": "Laptop",
+      "category": "Laptop",
+      "categories": [
+        "Laptop"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 27990000,
+      "old": 30230000,
+      "off": "Ưu đãi",
+      "emoji": "💻",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "ASUS",
+      "stock": 20
+    },
+    {
+      "id": "asus-vivobook-s16-s3607",
+      "name": "ASUS Vivobook S16 S3607",
+      "type": "Laptop",
+      "category": "Laptop",
+      "categories": [
+        "Laptop"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 23990000,
+      "old": 25910000,
+      "off": "Ưu đãi",
+      "emoji": "💻",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "ASUS",
+      "stock": 20
+    },
+    {
+      "id": "asus-rog-strix-scar-18-2026",
+      "name": "ASUS ROG Strix SCAR 18 (2026)",
+      "type": "Laptop",
+      "category": "Laptop",
+      "categories": [
+        "Laptop"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 89990000,
+      "old": 97190000,
+      "off": "Ưu đãi",
+      "emoji": "💻",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "ASUS",
+      "stock": 20
+    },
+    {
+      "id": "samsung-galaxy-buds4-pro",
+      "name": "Samsung Galaxy Buds4 Pro",
+      "type": "Âm thanh",
+      "category": "Âm thanh, tai nghe",
+      "categories": [
+        "Âm thanh, tai nghe",
+        "Khuyến mãi"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 5990000,
+      "old": 6470000,
+      "off": "Ưu đãi",
+      "emoji": "🎧",
+      "color": "#eaf5fb",
+      "badge": "Khuyến mãi",
+      "brand": "Samsung",
+      "stock": 20
+    },
+    {
+      "id": "samsung-galaxy-buds4",
+      "name": "Samsung Galaxy Buds4",
+      "type": "Âm thanh",
+      "category": "Âm thanh, tai nghe",
+      "categories": [
+        "Âm thanh, tai nghe"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 3990000,
+      "old": 4310000,
+      "off": "Ưu đãi",
+      "emoji": "🎧",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Samsung",
+      "stock": 20
+    },
+    {
+      "id": "samsung-galaxy-buds3-fe",
+      "name": "Samsung Galaxy Buds3 FE",
+      "type": "Âm thanh",
+      "category": "Âm thanh, tai nghe",
+      "categories": [
+        "Âm thanh, tai nghe"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 2490000,
+      "old": 2690000,
+      "off": "Ưu đãi",
+      "emoji": "🎧",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Samsung",
+      "stock": 20
+    },
+    {
+      "id": "sony-wh-1000xm5",
+      "name": "Sony WH-1000XM5",
+      "type": "Âm thanh",
+      "category": "Âm thanh, tai nghe",
+      "categories": [
+        "Âm thanh, tai nghe"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 6990000,
+      "old": 7550000,
+      "off": "Ưu đãi",
+      "emoji": "🎧",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Sony",
+      "stock": 20
+    },
+    {
+      "id": "sony-wf-1000xm5",
+      "name": "Sony WF-1000XM5",
+      "type": "Âm thanh",
+      "category": "Âm thanh, tai nghe",
+      "categories": [
+        "Âm thanh, tai nghe"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 5990000,
+      "old": 6470000,
+      "off": "Ưu đãi",
+      "emoji": "🎧",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Sony",
+      "stock": 20
+    },
+    {
+      "id": "apple-airpods-pro-3",
+      "name": "Apple AirPods Pro 3",
+      "type": "Âm thanh",
+      "category": "Âm thanh, tai nghe",
+      "categories": [
+        "Âm thanh, tai nghe"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 6990000,
+      "old": 7550000,
+      "off": "Ưu đãi",
+      "emoji": "🎧",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Apple",
+      "stock": 20
+    },
+    {
+      "id": "apple-watch-series-12",
+      "name": "Apple Watch Series 12",
+      "type": "Đồng hồ",
+      "category": "Đồng hồ, camera",
+      "categories": [
+        "Đồng hồ, camera"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 11499000,
+      "old": 12420000,
+      "off": "Ưu đãi",
+      "emoji": "⌚",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Apple",
+      "stock": 20
+    },
+    {
+      "id": "apple-watch-se-3",
+      "name": "Apple Watch SE 3",
+      "type": "Đồng hồ",
+      "category": "Đồng hồ, camera",
+      "categories": [
+        "Đồng hồ, camera"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 6990000,
+      "old": 7550000,
+      "off": "Ưu đãi",
+      "emoji": "⌚",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Apple",
+      "stock": 20
+    },
+    {
+      "id": "apple-watch-ultra-4",
+      "name": "Apple Watch Ultra 4",
+      "type": "Đồng hồ",
+      "category": "Đồng hồ, camera",
+      "categories": [
+        "Đồng hồ, camera"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 21000000,
+      "old": 22680000,
+      "off": "Ưu đãi",
+      "emoji": "⌚",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Apple",
+      "stock": 20
+    },
+    {
+      "id": "samsung-galaxy-watch8",
+      "name": "Samsung Galaxy Watch8",
+      "type": "Đồng hồ",
+      "category": "Đồng hồ, camera",
+      "categories": [
+        "Đồng hồ, camera"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 8990000,
+      "old": 9710000,
+      "off": "Ưu đãi",
+      "emoji": "⌚",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Samsung",
+      "stock": 20
+    },
+    {
+      "id": "xiaomi-watch-s4",
+      "name": "Xiaomi Watch S4",
+      "type": "Đồng hồ",
+      "category": "Đồng hồ, camera",
+      "categories": [
+        "Đồng hồ, camera"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 3990000,
+      "old": 4310000,
+      "off": "Ưu đãi",
+      "emoji": "⌚",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Xiaomi",
+      "stock": 20
+    },
+    {
+      "id": "canon-eos-r50",
+      "name": "Canon EOS R50",
+      "type": "Camera",
+      "category": "Đồng hồ, camera",
+      "categories": [
+        "Đồng hồ, camera"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 18990000,
+      "old": 20510000,
+      "off": "Ưu đãi",
+      "emoji": "📷",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Canon",
+      "stock": 20
+    },
+    {
+      "id": "xiaomi-robot-vacuum-6",
+      "name": "Xiaomi Robot Vacuum 6",
+      "type": "Gia dụng",
+      "category": "Gia dụng, làm đẹp",
+      "categories": [
+        "Gia dụng, làm đẹp"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 15990000,
+      "old": 17270000,
+      "off": "Ưu đãi",
+      "emoji": "◉",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Xiaomi",
+      "stock": 20
+    },
+    {
+      "id": "xiaomi-robot-vacuum-h50-pro",
+      "name": "Xiaomi Robot Vacuum H50 Pro",
+      "type": "Gia dụng",
+      "category": "Gia dụng, làm đẹp",
+      "categories": [
+        "Gia dụng, làm đẹp"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 10990000,
+      "old": 11870000,
+      "off": "Ưu đãi",
+      "emoji": "◉",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Xiaomi",
+      "stock": 20
+    },
+    {
+      "id": "mijia-smart-air-purifier-6",
+      "name": "Mijia Smart Air Purifier 6",
+      "type": "Gia dụng",
+      "category": "Gia dụng, làm đẹp",
+      "categories": [
+        "Gia dụng, làm đẹp"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 5990000,
+      "old": 6470000,
+      "off": "Ưu đãi",
+      "emoji": "♨",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Mijia",
+      "stock": 20
+    },
+    {
+      "id": "xiaomi-smart-air-fryer-6-5l",
+      "name": "Xiaomi Smart Air Fryer 6.5L",
+      "type": "Gia dụng",
+      "category": "Gia dụng, làm đẹp",
+      "categories": [
+        "Gia dụng, làm đẹp"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 2490000,
+      "old": 2690000,
+      "off": "Ưu đãi",
+      "emoji": "♨",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Xiaomi",
+      "stock": 20
+    },
+    {
+      "id": "mijia-front-load-washer-dryer-10-5kg",
+      "name": "Mijia Front Load Washer Dryer 10.5kg",
+      "type": "Gia dụng",
+      "category": "Gia dụng, làm đẹp",
+      "categories": [
+        "Gia dụng, làm đẹp"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 18990000,
+      "old": 20510000,
+      "off": "Ưu đãi",
+      "emoji": "▤",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Mijia",
+      "stock": 20
+    },
+    {
+      "id": "mijia-refrigerator-cross-door-510l",
+      "name": "Mijia Refrigerator Cross Door 510L",
+      "type": "Gia dụng",
+      "category": "Gia dụng, làm đẹp",
+      "categories": [
+        "Gia dụng, làm đẹp"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 19990000,
+      "old": 21590000,
+      "off": "Ưu đãi",
+      "emoji": "▯",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Mijia",
+      "stock": 20
+    },
+    {
+      "id": "apple-magsafe-charger",
+      "name": "Apple MagSafe Charger",
+      "type": "Phụ kiện",
+      "category": "Phụ kiện",
+      "categories": [
+        "Phụ kiện",
+        "Khuyến mãi"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 1290000,
+      "old": 1390000,
+      "off": "Ưu đãi",
+      "emoji": "🔌",
+      "color": "#eaf5fb",
+      "badge": "Khuyến mãi",
+      "brand": "Apple",
+      "stock": 20
+    },
+    {
+      "id": "apple-airtag-4-pack",
+      "name": "Apple AirTag (4-pack)",
+      "type": "Phụ kiện",
+      "category": "Phụ kiện",
+      "categories": [
+        "Phụ kiện"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 2490000,
+      "old": 2690000,
+      "off": "Ưu đãi",
+      "emoji": "◉",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Apple",
+      "stock": 20
+    },
+    {
+      "id": "apple-pencil-pro",
+      "name": "Apple Pencil Pro",
+      "type": "Phụ kiện",
+      "category": "Phụ kiện",
+      "categories": [
+        "Phụ kiện",
+        "Khuyến mãi"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 3290000,
+      "old": 3550000,
+      "off": "Ưu đãi",
+      "emoji": "✎",
+      "color": "#eaf5fb",
+      "badge": "Khuyến mãi",
+      "brand": "Apple",
+      "stock": 20
+    },
+    {
+      "id": "samsung-45w-power-adapter",
+      "name": "Samsung 45W Power Adapter",
+      "type": "Phụ kiện",
+      "category": "Phụ kiện",
+      "categories": [
+        "Phụ kiện"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 990000,
+      "old": 1070000,
+      "off": "Ưu đãi",
+      "emoji": "🔌",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Samsung",
+      "stock": 20
+    },
+    {
+      "id": "xiaomi-power-bank-20000mah-33w",
+      "name": "Xiaomi Power Bank 20000mAh 33W",
+      "type": "Phụ kiện",
+      "category": "Phụ kiện",
+      "categories": [
+        "Phụ kiện"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 890000,
+      "old": 960000,
+      "off": "Ưu đãi",
+      "emoji": "🔋",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Xiaomi",
+      "stock": 20
+    },
+    {
+      "id": "logitech-mx-master-3s",
+      "name": "Logitech MX Master 3S",
+      "type": "Phụ kiện",
+      "category": "Phụ kiện",
+      "categories": [
+        "Phụ kiện"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 2490000,
+      "old": 2690000,
+      "off": "Ưu đãi",
+      "emoji": "🖱",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Logitech",
+      "stock": 20
+    },
+    {
+      "id": "mac-mini-m4",
+      "name": "Mac mini M4",
+      "type": "PC, màn hình",
+      "category": "PC, màn hình",
+      "categories": [
+        "PC, màn hình"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 16999000,
+      "old": 18360000,
+      "off": "Ưu đãi",
+      "emoji": "▣",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Mac",
+      "stock": 20
+    },
+    {
+      "id": "mac-studio-m4-max",
+      "name": "Mac Studio M4 Max",
+      "type": "PC, màn hình",
+      "category": "PC, màn hình",
+      "categories": [
+        "PC, màn hình"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 59999000,
+      "old": 64800000,
+      "off": "Ưu đãi",
+      "emoji": "▣",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Mac",
+      "stock": 20
+    },
+    {
+      "id": "asus-rog-strix-g16ch",
+      "name": "ASUS ROG Strix G16CH",
+      "type": "PC, màn hình",
+      "category": "PC, màn hình",
+      "categories": [
+        "PC, màn hình"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 38990000,
+      "old": 42110000,
+      "off": "Ưu đãi",
+      "emoji": "🖥",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "ASUS",
+      "stock": 20
+    },
+    {
+      "id": "asus-proart-display-6k-pa32qcv",
+      "name": "ASUS ProArt Display 6K PA32QCV",
+      "type": "PC, màn hình",
+      "category": "PC, màn hình",
+      "categories": [
+        "PC, màn hình"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 45990000,
+      "old": 49670000,
+      "off": "Ưu đãi",
+      "emoji": "🖥",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "ASUS",
+      "stock": 20
+    },
+    {
+      "id": "asus-tuf-gaming-vg279qe5a",
+      "name": "ASUS TUF Gaming VG279QE5A",
+      "type": "PC, màn hình",
+      "category": "PC, màn hình",
+      "categories": [
+        "PC, màn hình"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 5990000,
+      "old": 6470000,
+      "off": "Ưu đãi",
+      "emoji": "🖥",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "ASUS",
+      "stock": 20
+    },
+    {
+      "id": "asus-zenscreen-mb166c",
+      "name": "ASUS ZenScreen MB166C",
+      "type": "PC, màn hình",
+      "category": "PC, màn hình",
+      "categories": [
+        "PC, màn hình"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 3990000,
+      "old": 4310000,
+      "off": "Ưu đãi",
+      "emoji": "▱",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "ASUS",
+      "stock": 20
+    },
+    {
+      "id": "xiaomi-tv-a-pro-32-2026",
+      "name": "Xiaomi TV A Pro 32 2026",
+      "type": "Tivi",
+      "category": "Tivi, điện máy",
+      "categories": [
+        "Tivi, điện máy"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 4190000,
+      "old": 4530000,
+      "off": "Ưu đãi",
+      "emoji": "📺",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Xiaomi",
+      "stock": 20
+    },
+    {
+      "id": "xiaomi-tv-s-mini-led-65-2026",
+      "name": "Xiaomi TV S Mini LED 65 2026",
+      "type": "Tivi",
+      "category": "Tivi, điện máy",
+      "categories": [
+        "Tivi, điện máy"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 16990000,
+      "old": 18350000,
+      "off": "Ưu đãi",
+      "emoji": "📺",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Xiaomi",
+      "stock": 20
+    },
+    {
+      "id": "xiaomi-smart-display-s-mini-led-85-2026",
+      "name": "Xiaomi Smart Display S Mini LED 85 2026",
+      "type": "Tivi",
+      "category": "Tivi, điện máy",
+      "categories": [
+        "Tivi, điện máy"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 35990000,
+      "old": 38870000,
+      "off": "Ưu đãi",
+      "emoji": "📺",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Xiaomi",
+      "stock": 20
+    },
+    {
+      "id": "samsung-oled-s95h-65-inch",
+      "name": "Samsung OLED S95H 65-inch",
+      "type": "Tivi",
+      "category": "Tivi, điện máy",
+      "categories": [
+        "Tivi, điện máy"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 59990000,
+      "old": 64790000,
+      "off": "Ưu đãi",
+      "emoji": "📺",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Samsung",
+      "stock": 20
+    },
+    {
+      "id": "samsung-neo-qled-qn80h-65-inch",
+      "name": "Samsung Neo QLED QN80H 65-inch",
+      "type": "Tivi",
+      "category": "Tivi, điện máy",
+      "categories": [
+        "Tivi, điện máy"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 32990000,
+      "old": 35630000,
+      "off": "Ưu đãi",
+      "emoji": "📺",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Samsung",
+      "stock": 20
+    },
+    {
+      "id": "samsung-the-frame-65-inch",
+      "name": "Samsung The Frame 65-inch",
+      "type": "Tivi",
+      "category": "Tivi, điện máy",
+      "categories": [
+        "Tivi, điện máy"
+      ],
+      "desc": "Sản phẩm chính hãng · Bảo hành theo nhà sản xuất",
+      "price": 29990000,
+      "old": 32390000,
+      "off": "Ưu đãi",
+      "emoji": "📺",
+      "color": "#eaf5fb",
+      "badge": "Ưu đãi tốt",
+      "brand": "Samsung",
+      "stock": 20
+    },
+    {
+      "id": "iphone-15-128gb-hang-cu",
+      "name": "iPhone 15 128GB · Hàng cũ",
+      "type": "Điện thoại",
+      "category": "Hàng cũ",
+      "categories": [
+        "Hàng cũ"
+      ],
+      "desc": "Đã qua sử dụng · Tình trạng theo từng máy",
+      "price": 11990000,
+      "old": 12950000,
+      "off": "Ưu đãi",
+      "emoji": "📱",
+      "color": "#eaf5fb",
+      "badge": "Hàng cũ",
+      "brand": "Apple",
+      "stock": 3
+    },
+    {
+      "id": "samsung-galaxy-s24-256gb-hang-cu",
+      "name": "Samsung Galaxy S24 256GB · Hàng cũ",
+      "type": "Điện thoại",
+      "category": "Hàng cũ",
+      "categories": [
+        "Hàng cũ"
+      ],
+      "desc": "Đã qua sử dụng · Tình trạng theo từng máy",
+      "price": 15990000,
+      "old": 17270000,
+      "off": "Ưu đãi",
+      "emoji": "📱",
+      "color": "#eaf5fb",
+      "badge": "Hàng cũ",
+      "brand": "Samsung",
+      "stock": 3
+    },
+    {
+      "id": "ipad-air-5-64gb-hang-cu",
+      "name": "iPad Air 5 64GB · Hàng cũ",
+      "type": "Tablet",
+      "category": "Hàng cũ",
+      "categories": [
+        "Hàng cũ"
+      ],
+      "desc": "Đã qua sử dụng · Tình trạng theo từng máy",
+      "price": 9990000,
+      "old": 10790000,
+      "off": "Ưu đãi",
+      "emoji": "▯",
+      "color": "#eaf5fb",
+      "badge": "Hàng cũ",
+      "brand": "Apple",
+      "stock": 3
+    },
+    {
+      "id": "macbook-air-m2-13-inch-hang-cu",
+      "name": "MacBook Air M2 13-inch · Hàng cũ",
+      "type": "Laptop",
+      "category": "Hàng cũ",
+      "categories": [
+        "Hàng cũ"
+      ],
+      "desc": "Đã qua sử dụng · Tình trạng theo từng máy",
+      "price": 16990000,
+      "old": 18350000,
+      "off": "Ưu đãi",
+      "emoji": "💻",
+      "color": "#eaf5fb",
+      "badge": "Hàng cũ",
+      "brand": "Mac",
+      "stock": 3
+    },
+    {
+      "id": "sony-wh-1000xm4-hang-cu",
+      "name": "Sony WH-1000XM4 · Hàng cũ",
+      "type": "Âm thanh",
+      "category": "Hàng cũ",
+      "categories": [
+        "Hàng cũ"
+      ],
+      "desc": "Đã qua sử dụng · Tình trạng theo từng máy",
+      "price": 4990000,
+      "old": 5390000,
+      "off": "Ưu đãi",
+      "emoji": "🎧",
+      "color": "#eaf5fb",
+      "badge": "Hàng cũ",
+      "brand": "Sony",
+      "stock": 3
+    },
+    {
+      "id": "apple-watch-series-9-gps-45mm-hang-cu",
+      "name": "Apple Watch Series 9 GPS 45mm · Hàng cũ",
+      "type": "Đồng hồ",
+      "category": "Hàng cũ",
+      "categories": [
+        "Hàng cũ"
+      ],
+      "desc": "Đã qua sử dụng · Tình trạng theo từng máy",
+      "price": 5990000,
+      "old": 6470000,
+      "off": "Ưu đãi",
+      "emoji": "⌚",
+      "color": "#eaf5fb",
+      "badge": "Hàng cũ",
+      "brand": "Apple",
+      "stock": 3
+    }
+  ],
   "orders": [],
   "customers": [],
   "promotions": [],
   "settings": {
-    "name": "",
-    "email": "",
-    "phone": "",
-    "address": "",
-    "description": ""
-  }
+    "name": "TechZone",
+    "email": "support@techzone.vn",
+    "phone": "1900 6868",
+    "address": "TP. Hồ Chí Minh",
+    "description": "Công nghệ tốt hơn mỗi ngày"
+  },
+  "users": [
+    {
+      "id": "admin-1",
+      "name": "Quản trị viên TechZone",
+      "email": "admin@techzone.vn",
+      "phone": "0900000000",
+      "role": "admin",
+      "passwordHash": "fa29c766fbb90108f1f5e7280645fffe5eaedbbd36f3ea6d5f7ee9bce7b28be399207e20e6ae0c78ebc34caee02709bb5abf34d312b047bb6873350882e7c404",
+      "passwordSalt": "028ef663638857237be509eb5ea0923a",
+      "createdAt": "2026-12-09T04:40:40.977Z"
+    }
+  ],
+  "sessions": []
 }

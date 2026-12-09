@@ -12,10 +12,21 @@ tabs.forEach(tab => tab.addEventListener('click', () => {
   panels.forEach(panel => { panel.hidden = panel.dataset.orderPanel !== tab.dataset.orderTab; });
 }));
 
-form.addEventListener('submit', event => {
+form.addEventListener('submit', async event => {
   event.preventDefault();
   if (!form.reportValidity()) return;
-  feedback.innerHTML = '<b>Chưa thể tra cứu đơn hàng</b>Trang này hiện mới có giao diện frontend. Hệ thống chưa kết nối dữ liệu đơn hàng nên không thể xác nhận trạng thái. Thông tin bạn vừa nhập không được lưu hoặc gửi đi.';
+  const data = new FormData(form);
+  try {
+    const code = String(data.get('orderCode')).trim();
+    const phone = String(data.get('phone')).trim();
+    const response = await fetch(`http://127.0.0.1:3000/api/orders/lookup?code=${encodeURIComponent(code)}&phone=${encodeURIComponent(phone)}`);
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error?.message || 'Không thể tra cứu đơn hàng.');
+    const order = result.data;
+    feedback.innerHTML = `<b>Đơn hàng ${order.id}</b>Trạng thái: ${order.status}<br />Tổng thanh toán: ${new Intl.NumberFormat('vi-VN').format(order.total)}đ<br />Người nhận: ${order.recipient.fullName}`;
+  } catch (error) {
+    feedback.innerHTML = `<b>Không tìm thấy đơn hàng</b>${error.message}`;
+  }
   feedback.hidden = false;
 });
 

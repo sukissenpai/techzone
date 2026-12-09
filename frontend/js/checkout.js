@@ -61,21 +61,48 @@ function render(){
   root.querySelector('#checkoutForm').addEventListener('submit',submitOrder);
 }
 
-function submitOrder(event){
+async function submitOrder(event){
   event.preventDefault();
   const form=event.currentTarget;
   if(!form.reportValidity())return;
   const data=new FormData(form);
-  const orderCode=`TZ-${Date.now().toString().slice(-8)}`;
   const customerName=String(data.get('fullName')).trim();
   const payment=String(data.get('payment'));
-  const total=subtotal+shippingFee();
-  items.forEach(({product})=>removeFromCart(product.name));
-  updateCartBadge();
-  stepper.querySelectorAll('span').forEach((step,index)=>{step.classList.toggle('complete',index<2);step.classList.toggle('active',index===2)});
-  root.innerHTML=`<section class="checkout-success"><span class="checkout-success-icon">✓</span><span class="section-kicker">ĐÃ GHI NHẬN BẢN DEMO</span><h1>Cảm ơn bạn, <span id="successCustomer"></span>!</h1><p>Giao diện đã hoàn tất luồng checkout mẫu. Đơn chưa được gửi lên cửa hàng và chưa có giao dịch thanh toán thật.</p><div class="checkout-order-code">${orderCode}</div><div class="checkout-success-details">Tổng dự kiến: <b>${money(total)}</b><br />Thanh toán: ${paymentName(payment)}<br />Mã trên chỉ dùng để minh họa, chưa thể tra cứu.</div><div class="checkout-success-actions"><a class="primary-button" href="index.html">Tiếp tục mua sắm</a><a class="secondary-link" href="customer-service.html">Liên hệ hỗ trợ</a></div></section>`;
-  root.querySelector('#successCustomer').textContent=customerName;
-  window.scrollTo({top:0,behavior:'smooth'});
+  if(payment==='wallet'){
+    toast('Hiện chỉ hỗ trợ thanh toán COD hoặc chuyển khoản.');
+    return;
+  }
+  try {
+    const response=await fetch('http://127.0.0.1:3000/api/orders',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        recipient:{
+          fullName:customerName,
+          phone:String(data.get('phone')).trim(),
+          email:String(data.get('email')).trim(),
+          province:String(data.get('province')).trim(),
+          district:String(data.get('district')).trim(),
+          address:String(data.get('address')).trim(),
+          note:String(data.get('note')).trim()
+        },
+        items:items.map(({product,quantity})=>({productId:product.id,name:product.name,quantity:Number(quantity)})),
+        shippingMethod:shippingMethod,
+        paymentMethod:payment
+      })
+    });
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.error?.message||'Không thể tạo đơn hàng.');
+    const order=result.data;
+    items.forEach(({product})=>removeFromCart(product.name));
+    updateCartBadge();
+    stepper.querySelectorAll('span').forEach((step,index)=>{step.classList.toggle('complete',index<2);step.classList.toggle('active',index===2)});
+    root.innerHTML=`<section class="checkout-success"><span class="checkout-success-icon">✓</span><span class="section-kicker">ĐƠN HÀNG ĐÃ ĐƯỢC TẠO</span><h1>Cảm ơn bạn, <span id="successCustomer"></span>!</h1><p>Đơn hàng đã được lưu trên hệ thống TechZone.</p><div class="checkout-order-code">${order.id}</div><div class="checkout-success-details">Tổng thanh toán: <b>${money(order.total)}</b><br />Thanh toán: ${paymentName(order.paymentMethod)}<br />Bạn có thể tra cứu đơn bằng mã và số điện thoại.</div><div class="checkout-success-actions"><a class="primary-button" href="index.html">Tiếp tục mua sắm</a><a class="secondary-link" href="order-tracking.html">Tra cứu đơn hàng</a></div></section>`;
+    root.querySelector('#successCustomer').textContent=customerName;
+    window.scrollTo({top:0,behavior:'smooth'});
+  } catch(error) {
+    toast(error.message);
+  }
 }
 
 render();

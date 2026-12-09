@@ -1,9 +1,26 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { categories, products } from '../frontend/js/catalog.js';
+import { hashPassword } from './utils/auth.js';
+import { writeDb } from './utils/db.js';
 
 const dataDirectory = fileURLToPath(new URL('./data/', import.meta.url));
-const databasePath = fileURLToPath(new URL('./data/db.json', import.meta.url));
-const emptyDatabase = {
+
+function brandOf(name) {
+  for (const brand of ['Apple','Samsung','Xiaomi','Sony','Canon','ASUS','Logitech','Mac','Mijia']) {
+    if (name.toLowerCase().includes(brand.toLowerCase()) || (brand === 'Apple' && /^(iPhone|iPad|Apple)/.test(name))) return brand;
+  }
+  return 'Khác';
+}
+
+const seededProducts = products.map(product => ({
+  ...product,
+  brand: brandOf(product.name),
+  stock: product.category === 'Hàng cũ' ? 3 : 20
+}));
+
+const adminPassword = await hashPassword('Admin@123');
+const database = {
   summary: {
     todayRevenue: 0,
     ordersToday: 0,
@@ -17,20 +34,32 @@ const emptyDatabase = {
   salesTrend: [],
   channels: [],
   bestSellers: [],
-  categories: [],
-  products: [],
+  categories,
+  products: seededProducts,
   orders: [],
   customers: [],
   promotions: [],
   settings: {
-    name: '',
-    email: '',
-    phone: '',
-    address: '',
-    description: ''
-  }
+    name: 'TechZone',
+    email: 'support@techzone.vn',
+    phone: '1900 6868',
+    address: 'TP. Hồ Chí Minh',
+    description: 'Công nghệ tốt hơn mỗi ngày'
+  },
+  users: [{
+    id: 'admin-1',
+    name: 'Quản trị viên TechZone',
+    email: 'admin@techzone.vn',
+    phone: '0900000000',
+    role: 'admin',
+    passwordHash: adminPassword.hash,
+    passwordSalt: adminPassword.salt,
+    createdAt: new Date().toISOString()
+  }],
+  sessions: []
 };
 
 await mkdir(dataDirectory, { recursive: true });
-await writeFile(databasePath, `${JSON.stringify(emptyDatabase, null, 2)}\n`, 'utf8');
-console.log('Created an empty TechZone backend structure in backend/data/db.json');
+await writeDb(database);
+console.log(`Đã tạo dữ liệu mẫu: ${seededProducts.length} sản phẩm và tài khoản admin.`);
+console.log('Tài khoản admin: admin@techzone.vn / Admin@123');
