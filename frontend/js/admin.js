@@ -17,10 +17,12 @@ let toastTimer;
 
 function applyDatabase(db){orders=db.orders||[];customers=db.customers||[];inventory=db.products||[];promotions=db.promotions||[];summary=db.summary||summary;salesTrend=db.salesTrend||[];channels=db.channels||[];bestSellers=db.bestSellers||[];adminCategories=db.categories||[];storeSettings=db.settings||storeSettings}
 async function loadAdminData(){
-  try{const response=await fetch(`${API_BASE}/bootstrap`);if(response.ok){applyDatabase(await response.json());backendAvailable=true;renderRoute();return}}catch{}
+  const token=sessionStorage.getItem('techzone-auth-token');
+  if(!token){location.href='auth.html?next=admin';return}
+  try{const response=await fetch(`${API_BASE}/bootstrap`,{headers:{Authorization:`Bearer ${token}`}});const result=await response.json();if(response.ok){applyDatabase(result.data||result);backendAvailable=true;renderRoute();return}}catch{}
   renderRoute();toast('Không tải được backend. Hãy chạy API tại cổng 3000 để quản lý dữ liệu.')
 }
-async function apiRequest(path,options={}){const response=await fetch(`${API_BASE}${path}`,{...options,headers:{'Content-Type':'application/json',...options.headers}});const result=await response.json();if(!response.ok)throw new Error(result.error||'API request failed');return result}
+async function apiRequest(path,options={}){const token=sessionStorage.getItem('techzone-auth-token');const response=await fetch(`${API_BASE}${path}`,{...options,headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`,...options.headers}});const result=await response.json();if(!response.ok)throw new Error(result.error?.message||'Yêu cầu API thất bại');return result.data}
 function saveProducts(){}
 function esc(value=''){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}
 function toast(message){const el=document.querySelector('#adminToast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2400)}
