@@ -1,4 +1,4 @@
-import { getCartItems, removeFromCart, removePurchasedItems, toast, updateCartBadge } from './cart.js';
+import { getCartItems, removeFromCart, toast, updateCartBadge } from './cart.js';
 import { money } from './catalog.js';
 import { getAuthToken, getCurrentUser } from './auth-session.js';
 
@@ -10,10 +10,12 @@ let paymentConfig={bankTransferEnabled:false,vnpayEnabled:false};
 let quoteData=null;
 let submitting=false;
 let quoteSequence=0;
+const subtotal=items.reduce((sum,{product,quantity})=>sum+product.price*quantity,0);
 
 function paymentName(value){return value==='bank'?'Chuyển khoản ngân hàng':value==='wallet'?'Ví điện tử / QR':'Thanh toán khi nhận hàng (COD)'}
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}
 function paymentStatusName(value){return ({unpaid:'Chưa thanh toán',pending:'Đang chờ thanh toán',paid:'Đã thanh toán',failed:'Thanh toán thất bại',expired:'Đã hết hạn',refunded:'Đã hoàn tiền'})[value]||value}
+function shippingFee(){return (subtotal>=300000?0:30000)+(shippingMethod==='express'?30000:0)}
 function savePaymentCartSnapshot(){sessionStorage.setItem('techzone-pending-payment-items',JSON.stringify(items.map(({product,quantity})=>({name:product.name,quantity}))))}
 function clearPaymentCartSnapshot(){
   const snapshot=JSON.parse(sessionStorage.getItem('techzone-pending-payment-items')||'[]');
@@ -23,7 +25,7 @@ function clearPaymentCartSnapshot(){
 }
 
 async function request(path,options={}){
-  const response=await fetch(`http://127.0.0.1:3000/api${path}`,{...options,signal:AbortSignal.timeout(8000)});
+  const response=await fetch(`/api${path}`,{...options,signal:AbortSignal.timeout(8000)});
   const result=await response.json();
   if(!response.ok)throw new Error(result.error?.message||'Không thể kết nối máy chủ.');
   return result.data;
@@ -80,7 +82,7 @@ function render(){
       <section class="checkout-panel"><div class="checkout-panel-head"><i>▣</i><div><h2>Phương thức thanh toán</h2><p>Thanh toán trực tuyến chỉ hiện khi đã được cấu hình trên máy chủ.</p></div></div><div id="paymentOptions" class="checkout-options"></div></section>
     </div>
 
-    <aside class="checkout-summary"><h2>Đơn hàng của bạn <span>(${items.length} mặt hàng)</span></h2><div class="checkout-items">${items.map(({product,quantity})=>`<article class="checkout-item"><span class="checkout-item-art">${escapeHtml(product.emoji)}</span><span class="checkout-item-copy"><b>${escapeHtml(product.name)}</b><small>Số lượng: ${quantity}</small></span><span class="checkout-item-price" data-product-id="${escapeHtml(product.id)}">—</span></article>`).join('')}</div><hr class="checkout-summary-divider" /><div class="checkout-total-row"><span>Tạm tính</span><b id="checkoutSubtotal">Đang tính…</b></div><div class="checkout-total-row shipping"><span>Phí giao hàng</span><b id="shippingFeeLabel">Đang tính…</b></div><div class="checkout-grand-total"><span>Tổng thanh toán</span><strong id="checkoutTotal">Đang tính…</strong></div><small class="checkout-small-note">Giá và phí giao được xác nhận lại từ backend khi đặt hàng.</small>
+    <aside class="checkout-summary"><h2>Đơn hàng của bạn <span>(${items.length} mặt hàng)</span></h2><div class="checkout-items">${items.map(({product,quantity})=>`<article class="checkout-item"><span class="checkout-item-art">${product.emoji}</span><span class="checkout-item-copy"><b>${product.name}</b><small>Số lượng: ${quantity}</small></span><span class="checkout-item-price">${money(product.price*quantity)}</span></article>`).join('')}</div><hr class="checkout-summary-divider" /><div class="checkout-total-row"><span>Tạm tính</span><b>${money(subtotal)}</b></div><div class="checkout-total-row shipping"><span>Phí giao hàng</span><b id="shippingFeeLabel">${shippingFee()===0?'Miễn phí':money(shippingFee())}</b></div><div class="checkout-grand-total"><span>Tổng thanh toán</span><strong id="checkoutTotal">${money(subtotal+shippingFee())}</strong></div><small class="checkout-small-note">Đơn hàng sẽ được xác nhận theo giá và tồn kho hiện tại trên hệ thống.</small>
       <label class="checkout-terms"><input type="checkbox" name="terms" required /><span>Tôi đồng ý với <a href="returns.html">chính sách mua hàng và đổi trả</a> của TechZone.</span></label>
       <button class="checkout-submit" type="submit">Xác nhận đặt hàng <span>→</span></button><div class="checkout-secure">♧ Thông tin đơn hàng được lưu trên hệ thống TechZone</div>
     </aside>
@@ -108,7 +110,7 @@ async function prefillRecipient(){
   const token=getAuthToken();
   if(!token)return;
   try{
-    const response=await fetch('http://127.0.0.1:3000/api/auth/me',{headers:{Authorization:`Bearer ${token}`}});
+    const response=await fetch('/api/auth/me',{headers:{Authorization:`Bearer ${token}`}});
     const result=await response.json();
     if(!response.ok)throw new Error(result.error?.message||'Không thể tải thông tin tài khoản.');
     const form=root.querySelector('#checkoutForm');
@@ -138,11 +140,10 @@ async function submitOrder(event){
   const data=new FormData(form);
   const customerName=String(data.get('fullName')).trim();
   const payment=String(data.get('payment'));
+  const token=getAuthToken();
+  const headers={'Content-Type':'application/json',Authorization:`Bearer ${token}`};
   try {
-    const headers={'Content-Type':'application/json'};
-    const token=getAuthToken();
-    if(token)headers.Authorization=`Bearer ${token}`;
-    const response=await fetch('http://127.0.0.1:3000/api/orders',{
+    const response=await fetch('/api/orders',{
       method:'POST',
       headers,
       body:JSON.stringify({

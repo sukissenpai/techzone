@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { categories, products } from '../frontend/js/catalog.js';
 import { hashPassword } from './utils/auth.js';
-import { writeDb } from './utils/db.js';
+import { initializeDb, usesPostgres, writeDb } from './utils/db.js';
 
 const dataDirectory = fileURLToPath(new URL('./data/', import.meta.url));
 
@@ -19,7 +19,9 @@ function brandOf(name) {
 const seededProducts = products.map(product => ({
   ...product,
   brand: brandOf(product.name),
-  stock: product.category === 'Hàng cũ' ? 3 : 20
+  stock: product.category === 'Hàng cũ' ? 3 : 20,
+  status: 'active',
+  updatedAt: new Date().toISOString()
 }));
 
 if (!process.env.ADMIN_EMAIL || !process.env.ADMIN_PASSWORD) {
@@ -67,5 +69,9 @@ const database = {
 };
 
 await mkdir(dataDirectory, { recursive: true });
-await writeDb(database);
+if (usesPostgres()) {
+  if (!await initializeDb(database)) throw new Error('Shared database is already initialized. Refusing to overwrite it.');
+} else {
+  await writeDb(database);
+}
 console.log(`Đã tạo dữ liệu mẫu: ${seededProducts.length} sản phẩm và tài khoản admin.`);

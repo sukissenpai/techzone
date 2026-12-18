@@ -1,53 +1,72 @@
 # TechZone Backend
 
-API Node.js cho sản phẩm, tài khoản, đơn hàng và giao diện quản trị. Backend sử dụng file JSON làm kho lưu trữ.
+API Node.js phục vụ cửa hàng và giao diện quản trị. Khi chạy local, backend lưu dữ liệu ở `data/db.json`. Khi cấu hình `DATABASE_URL`, PostgreSQL là nguồn dữ liệu dùng chung cho tất cả máy quản trị và cửa hàng.
 
-## Chạy API
+## Chạy local
 
-Yêu cầu Node.js 18 trở lên. Tại thư mục `backend`, chạy:
+Yêu cầu Node.js 18 trở lên. Tại thư mục `backend`, cài dependencies và chạy:
 
 ```bash
+npm install
 npm start
 ```
 
-API mặc định chạy tại `http://127.0.0.1:3000`. Có thể kiểm tra bằng `http://127.0.0.1:3000/api/health`.
+Mở `http://127.0.0.1:3000`. Cửa hàng và admin được phục vụ cùng origin với API, nên frontend dùng chung backend dù người dùng truy cập từ máy khác.
 
-Để tạo lại dữ liệu mẫu, sản phẩm và tài khoản quản trị:
+Tạo lại dữ liệu mẫu local:
 
 ```bash
 npm run seed
 ```
 
-Trước khi chạy, đặt `ADMIN_PASSWORD` (và tùy chọn `ADMIN_EMAIL`) trong `backend/.env`. Mật khẩu không được lưu trong mã nguồn hay hiển thị trên trang web.
+Local seed ghi đè toàn bộ `data/db.json`; không chạy khi cần giữ dữ liệu hiện có.
 
-## Cấu hình tùy chọn
+Để tạo dữ liệu mẫu, đặt `ADMIN_EMAIL` và `ADMIN_PASSWORD` trong `backend/.env` trước khi chạy seed. Lệnh seed chỉ khởi tạo database PostgreSQL khi database còn trống; với local JSON, lệnh sẽ ghi đè dữ liệu hiện có.
 
-Sao chép `.env.example` thành `.env` trong thư mục `backend` rồi nhập thông tin OAuth Google, VNPay sandbox và ngân hàng của bạn. Không commit `.env`.
+## Dùng chung dữ liệu với PostgreSQL
 
-| Nhóm | Biến môi trường |
-|---|---|
-| Google Identity Services | `GOOGLE_CLIENT_ID` |
-| VNPay sandbox | `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_RETURN_URL` |
-| Chuyển khoản VietQR | `BANK_BIN`, `BANK_ACCOUNT`, `BANK_ACCOUNT_NAME` |
-| Địa chỉ giao diện sau thanh toán | `FRONTEND_URL` |
-| CORS cho domain triển khai | `ALLOWED_ORIGINS` (nhiều origin cách nhau bằng dấu phẩy) |
+Tạo một PostgreSQL database được host (ví dụ Supabase hoặc Neon), sau đó cấu hình `DATABASE_URL` trên máy chủ triển khai Node.js. Không đưa URL này vào source code hoặc commit lên Git. Khi chạy ở `NODE_ENV=production`, backend từ chối khởi động nếu chưa có `DATABASE_URL`, để tránh ghi nhầm vào ổ đĩa local của máy chủ.
 
-Để bật Google Sign-In, tạo OAuth Client ID kiểu Web application trong Google Cloud Console, thêm JavaScript origin `http://127.0.0.1:5500`, rồi đặt `GOOGLE_CLIENT_ID=<Client ID>` trong `backend/.env` và khởi động lại backend. Client ID là bắt buộc; khi chưa cấu hình, trang đăng nhập sẽ hiển thị lựa chọn Google ở trạng thái chưa khả dụng. Khi deploy, khai báo origin chính xác trong `ALLOWED_ORIGINS`. VNPay cần gọi được `VNPAY_RETURN_URL` và `/api/payments/vnpay/ipn` từ môi trường sandbox.
+Với Neon, `neon init` tạo `.env.local` trong thư mục gốc repo. Backend tải connection string từ file này khi chạy local; `.env.local` đã được Git ignore. Trên hosting, cấu hình `DATABASE_URL` trực tiếp trong environment variables của dịch vụ.
 
-## Các endpoint chính
+Nhập dữ liệu hiện có trong `data/db.json` một lần (nếu chưa nhập):
+
+```powershell
+$env:NODE_ENV = "production"
+npm run db:import
+npm start
+```
+
+Khi chạy các lệnh từ thư mục `backend`, `.env.local` ở thư mục gốc được tải tự động. Nếu chạy trên máy chủ, lệnh import cần có `DATABASE_URL` trong environment.
+
+Lệnh nhập mặc định không ghi đè database đã có dữ liệu. Chỉ dùng `npm run db:import -- --replace` khi đã sao lưu và thực sự muốn thay toàn bộ dữ liệu trên PostgreSQL. `npm run seed` chỉ khởi tạo PostgreSQL khi database còn trống; nếu đã khởi tạo, lệnh sẽ từ chối ghi đè.
+
+Backend dùng bảng PostgreSQL `techzone_app_state` để giữ cấu trúc dữ liệu hiện có trong một JSONB document. Mọi thay đổi được thực hiện trong transaction có khóa hàng, tránh hai admin hoặc đơn hàng ghi đè tồn kho của nhau. Nếu hai admin cùng sửa một sản phẩm, admin lưu sau sẽ nhận lỗi xung đột và cần tải lại dữ liệu. Trang quản trị tự làm mới dữ liệu sản phẩm và đơn hàng mỗi 15 giây.
+
+Để cấp quyền cho một thành viên khác, họ đăng ký tài khoản trước; sau đó chạy lệnh dưới đây với cùng cấu hình `DATABASE_URL` của backend:
+
+```powershell
+npm run admin:promote -- admin2@techzone.vn
+```
+
+Thành viên cần đăng nhập lại để vào trang quản trị. Không có endpoint công khai nào cho phép người dùng tự cấp quyền admin.
+
+## API chính
 
 - `GET /api/health`
 - `GET /api/products` và `GET /api/products/:id`
-- `POST /api/auth/register`, `POST /api/auth/login` (email hoặc điện thoại), `POST /api/auth/google`, `GET /api/auth/google/config`, `GET /api/auth/me`, `POST /api/auth/logout`
-- `POST /api/orders/quote` (báo giá từ backend), `POST /api/orders` (khách hoặc tài khoản), `GET /api/orders/mine` (yêu cầu đăng nhập)
-- `GET /api/orders/lookup?code=...&phone=...`
+- `POST /api/admin/products`, `PATCH /api/admin/products/:id`, `PATCH /api/admin/products/:id/stock`
+- `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`
+- `POST /api/orders`, `GET /api/orders/lookup?code=...&phone=...`
 - `GET /api/payments/config`, `GET /api/payments/orders/:id`
-- `GET /api/payments/vnpay/ipn` (VNPay IPN), `GET /api/payments/vnpay/return` (chỉ điều hướng về giao diện)
-- `POST /api/payments/:orderId/confirm` (xác nhận chuyển khoản, chỉ admin)
-- `POST /api/payments/:orderId/refund` (ghi nhận giao dịch hoàn tiền đã thực hiện ngoài cổng/ngân hàng, chỉ admin)
-- `GET/PATCH /api/admin/*`: yêu cầu token quản trị qua header `Authorization: Bearer <token>`
+- `GET /api/payments/vnpay/ipn`, `GET /api/payments/vnpay/return`
+- `POST /api/payments/:id/confirm` and `POST /api/payments/:id/refund`: admin only
+- `PATCH /api/admin/orders/:id`: chuyển trạng thái theo luồng `Chờ xác nhận` → `Đang xử lý` → `Đang giao` → `Đã hoàn tất`; đơn `Chờ xác nhận` hoặc `Đang xử lý` có thể chuyển sang `Đã hủy`. Hủy đơn hoàn tồn kho đúng một lần; đơn đã giao/hoàn tất hoặc thiếu chi tiết sản phẩm không thể hủy.
+- `GET/PATCH /api/admin/*`: yêu cầu token qua header `Authorization: Bearer <token>`
 
-Tất cả response thành công: `{ "success": true, "data": ... }`.
-Lỗi: `{ "success": false, "error": { "code": "...", "message": "..." } }`.
+Đặt hàng yêu cầu tài khoản đã đăng nhập. COD hoạt động mặc định; VNPay sandbox và chuyển khoản VietQR chỉ được bật khi thông tin tương ứng đã cấu hình trong environment. Callback VNPay xác minh chữ ký trước khi cập nhật trạng thái thanh toán.
 
-Đơn hàng được định giá và kiểm tra tồn kho từ dữ liệu backend. Thanh toán trực tuyến cần cấu hình sandbox; hàng được giữ tối đa 15 phút và tự hoàn kho khi giao dịch hết hạn hoặc thất bại. COD được ghi nhận `unpaid` cho tới khi admin hoàn tất đơn. Trước khi ghi nhận hoàn tiền, admin phải hoàn tiền thật tại nhà cung cấp/ngân hàng và nhập mã giao dịch đối soát. Google Identity Services yêu cầu cấu hình Client ID.
+Response thành công: `{ "success": true, "data": ... }`.
+Response lỗi: `{ "success": false, "error": { "code": "...", "message": "..." } }`.
+
+Chạy kiểm thử API sản phẩm, xác thực, thanh toán và đồng bộ tồn kho bằng `npm test`.

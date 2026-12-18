@@ -1,7 +1,7 @@
 import { clearAuthToken, getAuthToken, storeAuthToken } from './auth-session.js';
 import { addToCart, consumePendingCartAdd, toast } from './cart.js';
 
-const API_BASE = 'http://127.0.0.1:3000/api';
+const API_BASE = '/api';
 const tabs = document.querySelectorAll('[data-auth-tab]');
 const loginForm = document.querySelector('#loginForm');
 const registerForm = document.querySelector('#registerForm');
@@ -51,13 +51,14 @@ function redirectAfterLogin(user) {
     location.href = destinations[nextPage];
     return true;
   }
-  return false;
+  location.href = 'index.html';
+  return true;
 }
 
-function completeLogin(user) {
+function completeLogin(user, shouldRedirect = true) {
   const pendingAdd = consumePendingCartAdd();
   if (pendingAdd) addToCart(pendingAdd.name, pendingAdd.quantity);
-  if (redirectAfterLogin(user)) return;
+  if (shouldRedirect && redirectAfterLogin(user)) return;
   showAccount(user);
 }
 
@@ -199,7 +200,7 @@ async function restoreSession() {
   try {
     const user = await request('/auth/me', { headers: { Authorization: `Bearer ${token}` } });
     sessionStorage.setItem('techzone-admin-session', user.role === 'admin' ? '1' : '0');
-    completeLogin(user);
+    completeLogin(user, user.role === 'admin' || Boolean(nextPage));
   } catch (error) {
     if (/phiên đăng nhập|token|tài khoản/i.test(error.message)) clearAuthToken();
     else toast(`Không thể xác minh phiên đăng nhập: ${error.message}`);

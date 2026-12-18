@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { createSession } from './authController.js';
-import { writeDb } from '../utils/db.js';
+import { updateDb } from '../utils/db.js';
 import { HttpError, sendSuccess } from '../utils/http.js';
 
 export async function verifyGoogleCredential(credential) {
@@ -43,41 +43,42 @@ export async function verifyGoogleCredential(credential) {
   };
 }
 
-export async function googleLogin(req, res, db) {
+export async function googleLogin(req, res) {
   if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
     throw new HttpError(400, 'VALIDATION_ERROR', 'Thông tin đăng nhập không hợp lệ.');
   }
   const identity = await verifyGoogleCredential(req.body.credential);
-  db.users ||= [];
-  let user = db.users.find(item => item.googleId === identity.googleId);
+  const { user, token } = await updateDb(db => {
+    db.users ||= [];
+    let user = db.users.find(item => item.googleId === identity.googleId);
 
-  if (!user) {
-    user = db.users.find(item => String(item.email || '').toLowerCase() === identity.email);
-    if (user) {
-      user.googleId = identity.googleId;
-      user.emailVerified = true;
-      user.avatar ||= identity.avatar;
-      user.provider ||= 'local';
-    } else {
-      user = {
-        id: `user-${Date.now()}-${randomBytes(4).toString('hex')}`,
-        name: identity.name,
-        email: identity.email,
-        phone: '',
-        role: 'customer',
-        googleId: identity.googleId,
-        avatar: identity.avatar,
-        provider: 'google',
-        emailVerified: true,
-        createdAt: new Date().toISOString()
-      };
-      db.users.push(user);
+    if (!user) {
+      user = db.users.find(item => String(item.email || '').toLowerCase() === identity.email);
+      if (user) {
+        user.googleId = identity.googleId;
+        user.emailVerified = true;
+        user.avatar ||= identity.avatar;
+        user.provider ||= 'local';
+      } else {
+        user = {
+          id: `user-${Date.now()}-${randomBytes(4).toString('hex')}`,
+          name: identity.name,
+          email: identity.email,
+          phone: '',
+          role: 'customer',
+          googleId: identity.googleId,
+          avatar: identity.avatar,
+          provider: 'google',
+          emailVerified: true,
+          createdAt: new Date().toISOString()
+        };
+        db.users.push(user);
+      }
     }
-  }
 
-  user.emailVerified = true;
-  const token = createSession(db, user);
-  await writeDb(db);
+    user.emailVerified = true;
+    return { user, token: createSession(db, user) };
+  });
   const { passwordHash, passwordSalt, ...publicUser } = user;
   return sendSuccess(res, 200, { token, user: publicUser });
 }

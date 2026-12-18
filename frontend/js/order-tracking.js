@@ -86,7 +86,7 @@ form.addEventListener('submit', async event => {
   try {
     const code = String(data.get('orderCode')).trim();
     const phone = String(data.get('phone')).trim();
-    const response = await fetch(`${API_BASE}/orders/lookup?code=${encodeURIComponent(code)}&phone=${encodeURIComponent(phone)}`);
+    const response = await fetch(`/api/orders/lookup?code=${encodeURIComponent(code)}&phone=${encodeURIComponent(phone)}`);
     const result = await response.json();
     if (!response.ok) throw new Error(result.error?.message || 'Không thể tra cứu đơn hàng.');
     feedback.innerHTML = orderDetails(result.data);

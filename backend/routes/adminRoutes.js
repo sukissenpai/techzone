@@ -1,12 +1,61 @@
-import { readDb, writeDb } from '../utils/db.js';
+import { readDb, updateDb } from '../utils/db.js';
 import { requireAdmin } from '../utils/auth.js';
 import { HttpError, readJson, sendSuccess } from '../utils/http.js';
+
+function productInput(input, existing) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new HttpError(400, 'VALIDATION_ERROR', 'Dữ liệu sản phẩm không hợp lệ.');
+  }
+  const name = typeof input.name === 'string' ? input.name.trim() : '';
+  const category = typeof input.category === 'string' ? input.category.trim() : '';
+  const price = input.price;
+  const stock = input.stock;
+  const status = input.status === undefined ? existing?.status || 'active' : input.status;
+
+  if (!name || name.length > 160) throw new HttpError(400, 'VALIDATION_ERROR', 'Tên sản phẩm là bắt buộc và không quá 160 ký tự.');
+  if (!category || category.length > 80) throw new HttpError(400, 'VALIDATION_ERROR', 'Danh mục là bắt buộc và không quá 80 ký tự.');
+  if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0) throw new HttpError(400, 'VALIDATION_ERROR', 'Giá sản phẩm phải là số lớn hơn 0.');
+  if (typeof stock !== 'number' || !Number.isSafeInteger(stock) || stock < 0) throw new HttpError(400, 'VALIDATION_ERROR', 'Tồn kho phải là số nguyên không âm.');
+  if (!['active', 'inactive'].includes(status)) throw new HttpError(400, 'VALIDATION_ERROR', 'Trạng thái sản phẩm không hợp lệ.');
+
+  return {
+    name,
+    category,
+    price,
+    stock,
+    status,
+    type: category,
+    categories: [category],
+    brand: typeof input.brand === 'string' && input.brand.trim() ? input.brand.trim() : existing?.brand || 'Khác',
+    emoji: typeof input.emoji === 'string' && input.emoji.trim() ? input.emoji.trim() : existing?.emoji || '📦'
+  };
+}
+
+function productSlug(name) {
+  return name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+function nextProductVersion(product) {
+  const previous = Date.parse(product.updatedAt);
+  return new Date(Math.max(Date.now(), Number.isFinite(previous) ? previous + 1 : 0)).toISOString();
+}
+
+const orderTransitions = {
+  'Chờ xác nhận': ['Đang xử lý', 'Đã hủy'],
+  'Đang xử lý': ['Đang giao', 'Đã hủy'],
+  'Đang giao': ['Đã hoàn tất'],
+  'Đã hoàn tất': [],
+  'Đã hủy': []
+};
 
 export async function handleAdmin(req, res, path) {
   if (!path.startsWith('/api/admin')) return false;
   const { db } = await requireAdmin(req, readDb);
 
-  if (path === '/api/admin/bootstrap' && req.method === 'GET') return sendSuccess(res, 200, db);
+  if (path === '/api/admin/bootstrap' && req.method === 'GET') {
+    const { users, sessions, ...adminData } = db;
+    return sendSuccess(res, 200, adminData);
+  }
   if (path === '/api/admin/summary' && req.method === 'GET') return sendSuccess(res, 200, db.summary);
   if (path === '/api/admin/products' && req.method === 'GET') return sendSuccess(res, 200, db.products);
   if (path === '/api/admin/orders' && req.method === 'GET') return sendSuccess(res, 200, db.orders);
@@ -17,79 +66,155 @@ export async function handleAdmin(req, res, path) {
 
   if (path === '/api/admin/products' && req.method === 'POST') {
     const input = await readJson(req);
-    if (!input.name || !input.category || !Number.isFinite(Number(input.price)) || Number(input.price) <= 0) {
-      throw new HttpError(400, 'VALIDATION_ERROR', 'Tên, danh mục và giá sản phẩm là bắt buộc.');
-    }
-    const slug = String(input.name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    if (db.products.some(item => item.id === slug)) throw new HttpError(409, 'PRODUCT_EXISTS', 'Sản phẩm đã tồn tại.');
-    const product = { id: slug, name: String(input.name).trim(), type: String(input.category), category: String(input.category), categories: [String(input.category)], brand: String(input.brand || 'Khác'), desc: 'Sản phẩm chính hãng · Bảo hành theo nhà sản xuất', price: Number(input.price), old: Number(input.price), off: '', emoji: String(input.emoji || '📦'), color: '#eaf5fb', badge: 'Mới', stock: Math.max(0, Number(input.stock) || 0) };
-    db.products.unshift(product);
-    await writeDb(db);
+    const fields = productInput(input);
+    const product = await updateDb(current => {
+      current.products ||= [];
+      if (current.products.some(item => item.name.toLocaleLowerCase('vi') === fields.name.toLocaleLowerCase('vi'))) {
+        throw new HttpError(409, 'PRODUCT_EXISTS', 'Sản phẩm đã tồn tại.');
+      }
+      const id = productSlug(fields.name) || `product-${Date.now()}`;
+      if (current.products.some(item => item.id === id)) throw new HttpError(409, 'PRODUCT_EXISTS', 'Sản phẩm đã tồn tại.');
+      const created = {
+        id,
+        ...fields,
+        desc: 'Sản phẩm chính hãng · Bảo hành theo nhà sản xuất',
+        old: fields.price,
+        off: '',
+        color: '#eaf5fb',
+        badge: 'Mới',
+        updatedAt: new Date().toISOString()
+      };
+      current.products.unshift(created);
+      return created;
+    });
     return sendSuccess(res, 201, product);
+  }
+  const productMatch = path.match(/^\/api\/admin\/products\/([^/]+)$/);
+  if (productMatch && req.method === 'PATCH') {
+    const input = await readJson(req);
+    if (!input || typeof input !== 'object' || Array.isArray(input)) {
+      throw new HttpError(400, 'VALIDATION_ERROR', 'Dữ liệu sản phẩm không hợp lệ.');
+    }
+    const productId = decodeURIComponent(productMatch[1]);
+    const product = await updateDb(current => {
+      const existing = current.products.find(item => item.id === productId);
+      if (!existing) throw new HttpError(404, 'PRODUCT_NOT_FOUND', 'Không tìm thấy sản phẩm.');
+      if (input.updatedAt !== undefined && input.updatedAt !== (existing.updatedAt || 'legacy')) {
+        throw new HttpError(409, 'PRODUCT_MODIFIED', 'Sản phẩm đã được thay đổi bởi quản trị viên khác. Tải lại dữ liệu trước khi lưu.');
+      }
+      const fields = productInput({ ...existing, ...input }, existing);
+      if (current.products.some(item => item.id !== existing.id && item.name.toLocaleLowerCase('vi') === fields.name.toLocaleLowerCase('vi'))) {
+        throw new HttpError(409, 'PRODUCT_EXISTS', 'Sản phẩm đã tồn tại.');
+      }
+      Object.assign(existing, fields, { old: fields.price, off: '', updatedAt: nextProductVersion(existing) });
+      return existing;
+    });
+    return sendSuccess(res, 200, product);
   }
   const stockMatch = path.match(/^\/api\/admin\/products\/([^/]+)\/stock$/);
   if (stockMatch && req.method === 'PATCH') {
-    const product = db.products.find(item => item.id === decodeURIComponent(stockMatch[1]));
-    if (!product) throw new HttpError(404, 'PRODUCT_NOT_FOUND', 'Không tìm thấy sản phẩm.');
     const input = await readJson(req);
-    if (!Number.isFinite(Number(input.stock)) || Number(input.stock) < 0) throw new HttpError(400, 'VALIDATION_ERROR', 'Tồn kho không hợp lệ.');
-    product.stock = Number(input.stock);
-    await writeDb(db);
+    if (typeof input?.stock !== 'number' || !Number.isSafeInteger(input.stock) || input.stock < 0) throw new HttpError(400, 'VALIDATION_ERROR', 'Tồn kho phải là số nguyên không âm.');
+    const productId = decodeURIComponent(stockMatch[1]);
+    const product = await updateDb(current => {
+      const existing = current.products.find(item => item.id === productId);
+      if (!existing) throw new HttpError(404, 'PRODUCT_NOT_FOUND', 'Không tìm thấy sản phẩm.');
+      if (input.updatedAt !== undefined && input.updatedAt !== (existing.updatedAt || 'legacy')) {
+        throw new HttpError(409, 'PRODUCT_MODIFIED', 'Sản phẩm đã được thay đổi bởi quản trị viên khác. Tải lại dữ liệu trước khi lưu.');
+      }
+      existing.stock = input.stock;
+      existing.updatedAt = nextProductVersion(existing);
+      return existing;
+    });
     return sendSuccess(res, 200, product);
   }
   const orderMatch = path.match(/^\/api\/admin\/orders\/([^/]+)$/);
   if (orderMatch && req.method === 'PATCH') {
-    const order = db.orders.find(item => item.id === decodeURIComponent(orderMatch[1]));
-    if (!order) throw new HttpError(404, 'ORDER_NOT_FOUND', 'Không tìm thấy đơn hàng.');
     const input = await readJson(req);
-    const statuses = ['Chờ xác nhận', 'Đang xử lý', 'Đang giao', 'Đã hoàn tất', 'Đã hủy'];
-    if (!statuses.includes(input.status)) throw new HttpError(400, 'VALIDATION_ERROR', 'Trạng thái đơn hàng không hợp lệ.');
-    if (input.status === 'Đã hủy' && order.paymentStatus === 'paid') {
-      throw new HttpError(409, 'REFUND_REQUIRED', 'Đơn đã thanh toán cần được hoàn tiền trước khi hủy.');
+    if (!input || typeof input !== 'object' || Array.isArray(input) || !Object.hasOwn(orderTransitions, input.status)) {
+      throw new HttpError(400, 'VALIDATION_ERROR', 'Trạng thái đơn hàng không hợp lệ.');
     }
-    if (input.status === 'Đã hủy' && !order.stockReleased) {
-      for (const item of order.orderItems || []) {
-        const product = db.products.find(candidate => candidate.id === item.productId);
-        if (product) product.stock = Number(product.stock || 0) + Number(item.quantity || 0);
+    const orderId = decodeURIComponent(orderMatch[1]);
+    const order = await updateDb(current => {
+      const existing = (current.orders || []).find(item => item.id === orderId);
+      if (!existing) throw new HttpError(404, 'ORDER_NOT_FOUND', 'Không tìm thấy đơn hàng.');
+      if (existing.status === input.status) return existing;
+      if (!orderTransitions[existing.status]?.includes(input.status)) {
+        throw new HttpError(409, 'INVALID_ORDER_TRANSITION', `Không thể chuyển đơn từ "${existing.status}" sang "${input.status}".`);
       }
-      order.stockReleased = true;
-      if (order.paymentStatus === 'pending') {
-        order.paymentStatus = 'failed';
-        db.payments ||= [];
-        db.payments.push({
-          orderId: order.id,
-          provider: order.paymentMethod,
-          amount: order.total,
-          status: 'failed',
+
+      if (input.status === 'Đã hủy') {
+        if (existing.paymentStatus === 'paid') {
+          throw new HttpError(409, 'REFUND_REQUIRED', 'Đơn đã thanh toán cần được hoàn tiền trước khi hủy.');
+        }
+        if (!Array.isArray(existing.orderItems) || existing.orderItems.length === 0) {
+          throw new HttpError(409, 'ORDER_ITEMS_UNAVAILABLE', 'Không thể hủy đơn vì thiếu chi tiết sản phẩm để hoàn tồn kho.');
+        }
+        const quantities = new Map();
+        for (const item of existing.orderItems) {
+          if (!item || typeof item.productId !== 'string' || !Number.isSafeInteger(item.quantity) || item.quantity < 1) {
+            throw new HttpError(409, 'ORDER_ITEMS_UNAVAILABLE', 'Không thể hủy đơn vì chi tiết sản phẩm không hợp lệ.');
+          }
+          const quantity = (quantities.get(item.productId) || 0) + item.quantity;
+          if (!Number.isSafeInteger(quantity)) {
+            throw new HttpError(409, 'ORDER_ITEMS_UNAVAILABLE', 'Không thể hủy đơn vì số lượng sản phẩm không hợp lệ.');
+          }
+          quantities.set(item.productId, quantity);
+        }
+
+        const productsToRestock = [];
+        for (const [productId, quantity] of quantities) {
+          const product = (current.products || []).find(item => item.id === productId);
+          if (!product || !Number.isSafeInteger(product.stock) || product.stock < 0 || !Number.isSafeInteger(product.stock + quantity)) {
+            throw new HttpError(409, 'INVENTORY_UNAVAILABLE', 'Không thể hủy đơn vì không thể cập nhật tồn kho sản phẩm.');
+          }
+          productsToRestock.push({ product, quantity });
+        }
+        for (const { product, quantity } of productsToRestock) {
+          product.stock += quantity;
+          product.updatedAt = nextProductVersion(product);
+        }
+        if (existing.paymentStatus === 'pending') {
+          existing.paymentStatus = 'failed';
+          current.payments ||= [];
+          current.payments.push({
+            orderId: existing.id,
+            provider: existing.paymentMethod,
+            amount: existing.total,
+            status: 'failed',
+            transactionId: '',
+            createdAt: new Date().toISOString(),
+            rawResponse: { note: 'Đơn hàng đã bị hủy' }
+          });
+        }
+      }
+
+      existing.status = input.status;
+      if (input.status === 'Đã hoàn tất' && existing.paymentMethod === 'cod' && existing.paymentStatus === 'unpaid') {
+        existing.paymentStatus = 'paid';
+        existing.paidAt = new Date().toISOString();
+        current.payments ||= [];
+        current.payments.push({
+          orderId: existing.id,
+          provider: 'cod',
+          amount: existing.total,
+          status: 'paid',
           transactionId: '',
-          createdAt: new Date().toISOString(),
-          rawResponse: { note: 'Đơn hàng đã bị hủy' }
+          createdAt: existing.paidAt,
+          rawResponse: { confirmedBy: 'admin', note: 'Đã hoàn tất đơn COD' }
         });
       }
-    }
-    order.status = input.status;
-    if (input.status === 'Đã hoàn tất' && order.paymentMethod === 'cod' && order.paymentStatus === 'unpaid') {
-      order.paymentStatus = 'paid';
-      order.paidAt = new Date().toISOString();
-      db.payments ||= [];
-      db.payments.push({
-        orderId: order.id,
-        provider: 'cod',
-        amount: order.total,
-        status: 'paid',
-        transactionId: '',
-        createdAt: order.paidAt,
-        rawResponse: { confirmedBy: 'admin', note: 'Đã hoàn tất đơn COD' }
-      });
-    }
-    await writeDb(db);
+      return existing;
+    });
     return sendSuccess(res, 200, order);
   }
   if (path === '/api/admin/settings' && req.method === 'PATCH') {
     const input = await readJson(req);
-    db.settings = { ...db.settings, ...input };
-    await writeDb(db);
-    return sendSuccess(res, 200, db.settings);
+    const settings = await updateDb(current => {
+      current.settings = { ...current.settings, ...input };
+      return current.settings;
+    });
+    return sendSuccess(res, 200, settings);
   }
   return false;
 }

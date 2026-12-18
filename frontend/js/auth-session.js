@@ -1,5 +1,5 @@
 const TOKEN_KEY = 'techzone-auth-token';
-const API_BASE = 'http://127.0.0.1:3000/api';
+const API_BASE = '/api';
 
 export function getAuthToken() {
   return sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY) || '';

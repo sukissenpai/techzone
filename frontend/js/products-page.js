@@ -1,4 +1,4 @@
-import { categories, products, productCard } from './catalog.js';
+import { catalogError, categories, products, productCard } from './catalog.js';
 import { addToCart } from './cart.js';
 
 const params = new URLSearchParams(location.search);
@@ -14,6 +14,7 @@ const maxFilter = document.querySelector('#filterMax');
 searchInput.value = query;
 
 function brandOf(product) {
+  if (product.brand) return product.brand;
   const name = product.name.toLocaleLowerCase('vi');
   if (/iphone|ipad|macbook|apple watch|airpods|airtag|apple pencil|magsafe/.test(name)) return 'Apple';
   if (/samsung|galaxy/.test(name)) return 'Samsung';
@@ -34,6 +35,13 @@ document.querySelector('#categoryLinks').innerHTML = `<a href="products.html?cat
 ).join('');
 
 function render() {
+  if (catalogError) {
+    title.textContent = 'Không thể tải sản phẩm';
+    document.querySelector('#listingSubtitle').textContent = 'Vui lòng kiểm tra kết nối API rồi tải lại trang.';
+    document.querySelector('#resultCount').textContent = '';
+    grid.innerHTML = '<div class="listing-empty"><b>Không tải được sản phẩm từ cửa hàng</b><small>Hãy kiểm tra API backend đang chạy.</small></div>';
+    return;
+  }
   const minPrice = Number(minFilter.value) || 0;
   const maxPrice = Number(maxFilter.value) || Infinity;
   let results = products.filter(product => (selectedCategory === 'Tất cả' || product.categories.includes(selectedCategory)) &&

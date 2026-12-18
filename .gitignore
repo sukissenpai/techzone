@@ -1,7 +1,5 @@
-/.env
-/.env.*
-!/backend/.env.example
-backend/.env
-backend/.env.local
-backend/.env.*
-!backend/.env.example
+node_modules/
+.env
+.env.*
+!.env.example
+.neon
