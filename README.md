@@ -2,7 +2,7 @@
 
 TechZone là đồ án website bán lẻ thiết bị công nghệ như điện thoại, máy tính bảng, laptop, âm thanh và phụ kiện. Repository gồm giao diện cửa hàng, các trang hỗ trợ, khu vực quản trị và một bộ khung API quản trị riêng.
 
-> **Trạng thái hiện tại:** Frontend có thể chạy độc lập bằng Live Server. Nhiều luồng mua hàng là bản demo trên trình duyệt; tạo đơn thật, thanh toán, xác minh người mua và tra cứu lịch sử cần backend được tích hợp.
+> **Trạng thái hiện tại:** Frontend có thể chạy độc lập bằng Live Server; đăng ký / đăng nhập, đăng nhập Google, đặt hàng và tra cứu đơn cần backend tại cổng 3000. VNPay sandbox và chuyển khoản VietQR hoạt động khi được cấu hình thông tin môi trường.
 
 ## Mục lục
 
@@ -22,10 +22,10 @@ TMDT_FINAL/
 │   ├── products.html           # Danh sách, tìm kiếm và lọc sản phẩm
 │   ├── product-detail.html     # Chi tiết và đánh giá sản phẩm
 │   ├── cart.html               # Giỏ hàng
-│   ├── checkout.html           # Luồng thanh toán demo
+│   ├── checkout.html           # Tạo đơn và chọn phương thức thanh toán
 │   ├── saved-products.html     # Yêu thích và so sánh
 │   ├── order-tracking.html     # Tra cứu đơn và lịch sử mua hàng
-│   ├── auth.html                # Đăng nhập / đăng ký demo
+│   ├── auth.html                # Đăng nhập / đăng ký tài khoản
 │   ├── admin.html               # Giao diện quản trị
 │   ├── about.html, stores.html, customer-service.html,
 │   │   buying-guide.html, shipping.html, payment.html,
@@ -49,7 +49,8 @@ TMDT_FINAL/
 - `frontend/js/cart.js`, `cart-page.js`: giỏ hàng lưu trong trình duyệt.
 - `frontend/js/saved-products.js`: danh sách yêu thích và tối đa 4 sản phẩm để so sánh.
 - `frontend/js/product-detail.js`: trang chi tiết, điều kiện đánh giá và thông tin sản phẩm.
-- `frontend/js/checkout.js`: giao diện nhập người nhận, giao hàng và phương thức thanh toán demo.
+- `frontend/js/checkout.js`: báo giá từ backend, nhập người nhận và gửi đơn.
+- `frontend/js/payment-result.js`: kiểm tra kết quả thanh toán đã được backend xác nhận.
 
 ## Chạy giao diện frontend
 
@@ -80,10 +81,10 @@ Các trang khác có thể mở bằng cách chọn liên kết trên giao diệ
 | Danh sách sản phẩm | `frontend/products.html` | Tìm theo tên, lọc thương hiệu và khoảng giá, sắp xếp, chọn danh mục |
 | Chi tiết sản phẩm | `frontend/product-detail.html` | Giá mẫu, thông tin cơ bản, yêu thích/so sánh và phần đánh giá |
 | Giỏ hàng | `frontend/cart.html` | Thêm, xóa, tăng giảm số lượng sản phẩm |
-| Thanh toán | `frontend/checkout.html` | Thông tin giao nhận, phí giao minh họa, lựa chọn thanh toán và xác nhận demo |
+| Thanh toán | `frontend/checkout.html` | Báo giá từ backend, tạo đơn, VietQR và VNPay sandbox khi đã cấu hình |
 | Yêu thích và so sánh | `frontend/saved-products.html` | Danh sách yêu thích; bảng so sánh từ 2 đến 4 sản phẩm |
-| Tra cứu đơn hàng | `frontend/order-tracking.html` | Form tra cứu và khung lịch sử mua hàng; chưa truy vấn dữ liệu thật |
-| Tài khoản | `frontend/auth.html` | Giao diện đăng nhập và đăng ký demo |
+| Tra cứu đơn hàng | `frontend/order-tracking.html` | Tra cứu đơn bằng mã + số điện thoại; xem lịch sử đơn khi đăng nhập |
+| Tài khoản | `frontend/auth.html` | Đăng ký, đăng nhập bằng email hoặc số điện thoại, duy trì phiên và đăng xuất |
 | Quản trị | `frontend/admin.html` | Dashboard quản trị; có thể đọc/ghi API khi backend đang chạy |
 | Cửa hàng gần bạn | `frontend/stores.html` | Danh sách địa điểm minh họa |
 | Hỗ trợ | `frontend/customer-service.html` | Trung tâm hỗ trợ và biểu mẫu demo |
@@ -103,14 +104,14 @@ Các trang khác có thể mở bằng cách chọn liên kết trên giao diệ
 
 Backend là dự án Node.js độc lập trong `backend/`. Nó dùng HTTP module có sẵn của Node và tệp JSON, không cần cài package ngoài. Yêu cầu Node.js 18 trở lên.
 
-Chỉ cần chạy backend nếu muốn dùng API cho giao diện quản trị:
+Tạo cấu hình cục bộ từ `backend/.env.example` thành `backend/.env` (đặt `ADMIN_EMAIL` và `ADMIN_PASSWORD` nếu cần chạy seed) rồi chạy:
 
 ```powershell
 cd backend
 npm start
 ```
 
-API mặc định tại `http://127.0.0.1:3000`. Có thể xem trạng thái ở `http://127.0.0.1:3000/api/health`.
+API mặc định tại `http://127.0.0.1:3000`. Có thể xem trạng thái ở `http://127.0.0.1:3000/api/health`. Google OAuth yêu cầu `GOOGLE_CLIENT_ID`; VNPay sandbox cần `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_RETURN_URL`; VietQR cần cấu hình tài khoản ngân hàng. Không đưa `.env` lên Git.
 
 Các endpoint được mô tả chi tiết trong [`backend/README.md`](backend/README.md), bao gồm dữ liệu tổng quan, sản phẩm, tồn kho, đơn hàng, khách hàng, danh mục, khuyến mãi và cài đặt.
 
@@ -118,13 +119,12 @@ Các endpoint được mô tả chi tiết trong [`backend/README.md`](backend/R
 
 ## Giới hạn bản demo
 
-Các mục sau chưa hoàn chỉnh để dùng cho bán hàng thật:
+Các luồng đặt đơn, tài khoản và tra cứu hiện kết nối API backend. Các mục dưới đây vẫn cần tích hợp thêm trước khi dùng cho bán hàng thật:
 
-- Đăng nhập và phân quyền bảo mật.
-- Tạo đơn hàng và lưu thông tin giao hàng.
-- Cổng thanh toán, chuyển khoản và đối soát.
-- Tra cứu trạng thái đơn, lịch sử mua hàng và xác minh người mua.
+- Cấu hình credential sandbox và kiểm tra callback VNPay theo thông tin sandbox của cửa hàng trước khi thử; hoàn tiền cần được xử lý ở cổng/ngân hàng trước khi admin ghi nhận đối soát.
+- Xác minh email / số điện thoại và đặt lại mật khẩu.
+- Đồng bộ danh mục, giá và khuyến mãi đang hiển thị trên cửa hàng với backend; dữ liệu giá và phí giao trên giao diện vẫn là dữ liệu mẫu.
 - Gửi đánh giá chỉ khi đơn đã được giao cho tài khoản đã mua.
-- Đồng bộ tồn kho, giá và sản phẩm với backend.
+- Thay kho JSON bằng cơ sở dữ liệu phù hợp cho nhiều người dùng và triển khai thật.
 
-Những phần trên cần tích hợp backend và dịch vụ liên quan. Hiện tại frontend chỉ thể hiện giao diện hoặc phản hồi demo, không tạo giao dịch thật.
+Chỉ dùng credential sandbox khi phát triển; không nhập thông tin thanh toán thật vào các biểu mẫu. Dữ liệu JSON phù hợp cho đồ án cục bộ, không phải kho dữ liệu triển khai nhiều người dùng.

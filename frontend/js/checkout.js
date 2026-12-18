@@ -1,16 +1,59 @@
-import { getCartItems, money, removeFromCart, toast, updateCartBadge } from './cart.js';
+import { getCartItems, removeFromCart, removePurchasedItems, toast, updateCartBadge } from './cart.js';
+import { money } from './catalog.js';
+import { getAuthToken, getCurrentUser } from './auth-session.js';
 
 const root=document.querySelector('#checkoutRoot');
 const stepper=document.querySelector('#checkoutSteps');
 const items=getCartItems();
-const subtotal=items.reduce((sum,item)=>sum+item.product.price*item.quantity,0);
 let shippingMethod='standard';
+let paymentConfig={bankTransferEnabled:false,vnpayEnabled:false};
+let quoteData=null;
+let submitting=false;
+let quoteSequence=0;
 
-function shippingFee(){
-  const base=subtotal>=300000?0:30000;
-  return base+(shippingMethod==='express'?30000:0);
+function paymentName(value){return value==='bank'?'Chuyển khoản ngân hàng':value==='wallet'?'Ví điện tử / QR':'Thanh toán khi nhận hàng (COD)'}
+function escapeHtml(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}
+function paymentStatusName(value){return ({unpaid:'Chưa thanh toán',pending:'Đang chờ thanh toán',paid:'Đã thanh toán',failed:'Thanh toán thất bại',expired:'Đã hết hạn',refunded:'Đã hoàn tiền'})[value]||value}
+function savePaymentCartSnapshot(){sessionStorage.setItem('techzone-pending-payment-items',JSON.stringify(items.map(({product,quantity})=>({name:product.name,quantity}))))}
+function clearPaymentCartSnapshot(){
+  const snapshot=JSON.parse(sessionStorage.getItem('techzone-pending-payment-items')||'[]');
+  if(snapshot.length)removePurchasedItems(snapshot);
+  sessionStorage.removeItem('techzone-pending-payment-items');
+  updateCartBadge();
 }
-function paymentName(value){return value==='bank'?'Chuyển khoản (demo)':value==='wallet'?'Ví điện tử / QR (demo)':'Thanh toán khi nhận hàng'}
+
+async function request(path,options={}){
+  const response=await fetch(`http://127.0.0.1:3000/api${path}`,{...options,signal:AbortSignal.timeout(8000)});
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error?.message||'Không thể kết nối máy chủ.');
+  return result.data;
+}
+
+async function refreshQuote(){
+  const form=root.querySelector('#checkoutForm');
+  if(!form)return;
+  const sequence=++quoteSequence;
+  try{
+    const quote=await request('/orders/quote',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({items:items.map(({product,quantity})=>({productId:product.id,quantity})),shippingMethod})
+    });
+    if(sequence!==quoteSequence)return;
+    quoteData=quote;
+    root.querySelector('#checkoutSubtotal').textContent=money(quoteData.subtotal);
+    root.querySelector('#shippingFeeLabel').textContent=quoteData.shippingFee===0?'Miễn phí':money(quoteData.shippingFee);
+    root.querySelector('#checkoutTotal').textContent=money(quoteData.total);
+    quoteData.items.forEach(item=>{
+      const line=root.querySelector(`[data-product-id="${CSS.escape(item.productId)}"]`);
+      if(line)line.textContent=money(item.total);
+    });
+  }catch(error){
+    if(sequence!==quoteSequence)return;
+    quoteData=null;
+    toast(`Không thể lấy báo giá từ máy chủ: ${error.message}`);
+  }
+}
 
 function render(){
   if(!items.length){
@@ -34,48 +77,74 @@ function render(){
         <label class="checkout-option"><input type="radio" name="shipping" value="express" /><span class="checkout-option-copy"><b>Giao hàng nhanh</b><small>Dự kiến 1–2 ngày làm việc</small></span><span class="checkout-option-price">+30.000đ</span></label>
       </div></section>
 
-      <section class="checkout-panel"><div class="checkout-panel-head"><i>▣</i><div><h2>Phương thức thanh toán</h2><p>Chọn cách thanh toán bạn muốn dùng.</p></div></div><div class="checkout-options">
-        <label class="checkout-option"><input type="radio" name="payment" value="cod" checked /><span class="checkout-option-copy"><b>Thanh toán khi nhận hàng (COD)</b><small>Thanh toán trực tiếp cho nhân viên giao hàng.</small></span></label>
-        <label class="checkout-option"><input type="radio" name="payment" value="bank" /><span class="checkout-option-copy"><b>Chuyển khoản ngân hàng</b><small>Thông tin tài khoản sẽ được cung cấp khi tích hợp thanh toán.</small></span></label>
-        <div class="payment-extra" data-payment-extra="bank" hidden><b>Chưa thực hiện chuyển khoản.</b> Lựa chọn này chỉ mô phỏng giao diện; trang chưa kết nối ngân hàng hoặc cổng thanh toán.</div>
-        <label class="checkout-option"><input type="radio" name="payment" value="wallet" /><span class="checkout-option-copy"><b>Ví điện tử / QR</b><small>Ví dụ: VNPay, MoMo. Chưa kết nối thanh toán thật.</small></span></label>
-        <div class="payment-extra" data-payment-extra="wallet" hidden><b>Thanh toán demo.</b> Đơn hàng không phát sinh giao dịch hay trừ tiền.</div>
-      </div></section>
+      <section class="checkout-panel"><div class="checkout-panel-head"><i>▣</i><div><h2>Phương thức thanh toán</h2><p>Thanh toán trực tuyến chỉ hiện khi đã được cấu hình trên máy chủ.</p></div></div><div id="paymentOptions" class="checkout-options"></div></section>
     </div>
 
-    <aside class="checkout-summary"><h2>Đơn hàng của bạn <span>(${items.length} mặt hàng)</span></h2><div class="checkout-items">${items.map(({product,quantity})=>`<article class="checkout-item"><span class="checkout-item-art">${product.emoji}</span><span class="checkout-item-copy"><b>${product.name}</b><small>Số lượng: ${quantity}</small></span><span class="checkout-item-price">${money(product.price*quantity)}</span></article>`).join('')}</div><hr class="checkout-summary-divider" /><div class="checkout-total-row"><span>Tạm tính</span><b>${money(subtotal)}</b></div><div class="checkout-total-row shipping"><span>Phí giao hàng</span><b id="shippingFeeLabel">${shippingFee()===0?'Miễn phí':money(shippingFee())}</b></div><div class="checkout-grand-total"><span>Tổng thanh toán</span><strong id="checkoutTotal">${money(subtotal+shippingFee())}</strong></div><small class="checkout-small-note">Giá sản phẩm và phí giao trong bản mẫu cần được xác nhận trước khi kinh doanh.</small>
+    <aside class="checkout-summary"><h2>Đơn hàng của bạn <span>(${items.length} mặt hàng)</span></h2><div class="checkout-items">${items.map(({product,quantity})=>`<article class="checkout-item"><span class="checkout-item-art">${escapeHtml(product.emoji)}</span><span class="checkout-item-copy"><b>${escapeHtml(product.name)}</b><small>Số lượng: ${quantity}</small></span><span class="checkout-item-price" data-product-id="${escapeHtml(product.id)}">—</span></article>`).join('')}</div><hr class="checkout-summary-divider" /><div class="checkout-total-row"><span>Tạm tính</span><b id="checkoutSubtotal">Đang tính…</b></div><div class="checkout-total-row shipping"><span>Phí giao hàng</span><b id="shippingFeeLabel">Đang tính…</b></div><div class="checkout-grand-total"><span>Tổng thanh toán</span><strong id="checkoutTotal">Đang tính…</strong></div><small class="checkout-small-note">Giá và phí giao được xác nhận lại từ backend khi đặt hàng.</small>
       <label class="checkout-terms"><input type="checkbox" name="terms" required /><span>Tôi đồng ý với <a href="returns.html">chính sách mua hàng và đổi trả</a> của TechZone.</span></label>
-      <button class="checkout-submit" type="submit">Xác nhận đặt hàng <span>→</span></button><div class="checkout-secure">♧ Thông tin chỉ dùng cho bước xác nhận demo</div>
+      <button class="checkout-submit" type="submit">Xác nhận đặt hàng <span>→</span></button><div class="checkout-secure">♧ Thông tin đơn hàng được lưu trên hệ thống TechZone</div>
     </aside>
   </form>`;
 
   root.querySelectorAll('input[name="shipping"]').forEach(input=>input.addEventListener('change',()=>{
     shippingMethod=input.value;
-    const fee=shippingFee();
-    root.querySelector('#shippingFeeLabel').textContent=fee===0?'Miễn phí':money(fee);
-    root.querySelector('#checkoutTotal').textContent=money(subtotal+fee);
+    refreshQuote();
   }));
-  root.querySelectorAll('input[name="payment"]').forEach(input=>input.addEventListener('change',()=>{
-    root.querySelectorAll('[data-payment-extra]').forEach(note=>{note.hidden=note.dataset.paymentExtra!==input.value});
-  }));
+  renderPaymentOptions();
   root.querySelector('#checkoutForm').addEventListener('submit',submitOrder);
+  prefillRecipient();
+  refreshQuote();
+}
+
+function renderPaymentOptions(){
+  const options=root.querySelector('#paymentOptions');
+  if(!options)return;
+  options.innerHTML=`<label class="checkout-option"><input type="radio" name="payment" value="cod" checked /><span class="checkout-option-copy"><b>Thanh toán khi nhận hàng (COD)</b><small>Thanh toán trực tiếp cho nhân viên giao hàng.</small></span></label>
+    ${paymentConfig.bankTransferEnabled?'<label class="checkout-option"><input type="radio" name="payment" value="bank" /><span class="checkout-option-copy"><b>Chuyển khoản ngân hàng</b><small>Quét QR VietQR, đơn được giữ hàng trong 15 phút.</small></span></label>':''}
+    ${paymentConfig.vnpayEnabled?'<label class="checkout-option"><input type="radio" name="payment" value="vnpay" /><span class="checkout-option-copy"><b>VNPay Sandbox</b><small>Thanh toán thử nghiệm qua môi trường sandbox VNPay.</small></span></label>':''}`;
+}
+
+async function prefillRecipient(){
+  const token=getAuthToken();
+  if(!token)return;
+  try{
+    const response=await fetch('http://127.0.0.1:3000/api/auth/me',{headers:{Authorization:`Bearer ${token}`}});
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.error?.message||'Không thể tải thông tin tài khoản.');
+    const form=root.querySelector('#checkoutForm');
+    if(!form)return;
+    for(const [field,value] of [['fullName',result.data.name],['phone',result.data.phone],['email',result.data.email]]){
+      if(!form.elements[field].value)form.elements[field].value=value||'';
+    }
+  }catch(error){
+    toast(`Không thể tải thông tin tài khoản: ${error.message}`);
+  }
 }
 
 async function submitOrder(event){
   event.preventDefault();
+  if(submitting)return;
   const form=event.currentTarget;
   if(!form.reportValidity())return;
+  if(!quoteData){
+    toast('Chưa lấy được giá từ máy chủ. Vui lòng thử lại.');
+    await refreshQuote();
+    return;
+  }
+  submitting=true;
+  const submitButton=form.querySelector('.checkout-submit');
+  submitButton.disabled=true;
+  submitButton.textContent='Đang tạo đơn hàng…';
   const data=new FormData(form);
   const customerName=String(data.get('fullName')).trim();
   const payment=String(data.get('payment'));
-  if(payment==='wallet'){
-    toast('Hiện chỉ hỗ trợ thanh toán COD hoặc chuyển khoản.');
-    return;
-  }
   try {
+    const headers={'Content-Type':'application/json'};
+    const token=getAuthToken();
+    if(token)headers.Authorization=`Bearer ${token}`;
     const response=await fetch('http://127.0.0.1:3000/api/orders',{
       method:'POST',
-      headers:{'Content-Type':'application/json'},
+      headers,
       body:JSON.stringify({
         recipient:{
           fullName:customerName,
@@ -94,15 +163,83 @@ async function submitOrder(event){
     const result=await response.json();
     if(!response.ok)throw new Error(result.error?.message||'Không thể tạo đơn hàng.');
     const order=result.data;
-    items.forEach(({product})=>removeFromCart(product.name));
-    updateCartBadge();
+    if(order.paymentMethod==='vnpay'&&order.paymentUrl){
+      savePaymentCartSnapshot();
+      location.assign(order.paymentUrl);
+      return;
+    }
     stepper.querySelectorAll('span').forEach((step,index)=>{step.classList.toggle('complete',index<2);step.classList.toggle('active',index===2)});
-    root.innerHTML=`<section class="checkout-success"><span class="checkout-success-icon">✓</span><span class="section-kicker">ĐƠN HÀNG ĐÃ ĐƯỢC TẠO</span><h1>Cảm ơn bạn, <span id="successCustomer"></span>!</h1><p>Đơn hàng đã được lưu trên hệ thống TechZone.</p><div class="checkout-order-code">${order.id}</div><div class="checkout-success-details">Tổng thanh toán: <b>${money(order.total)}</b><br />Thanh toán: ${paymentName(order.paymentMethod)}<br />Bạn có thể tra cứu đơn bằng mã và số điện thoại.</div><div class="checkout-success-actions"><a class="primary-button" href="index.html">Tiếp tục mua sắm</a><a class="secondary-link" href="order-tracking.html">Tra cứu đơn hàng</a></div></section>`;
-    root.querySelector('#successCustomer').textContent=customerName;
+    if(order.paymentMethod==='bank'){
+      savePaymentCartSnapshot();
+      root.innerHTML=`<section class="checkout-success"><span class="section-kicker">CHỜ THANH TOÁN</span><h1>Quét mã QR để chuyển khoản</h1><p>Đơn được giữ trong 15 phút. Chỉ thanh toán khi thông tin người nhận và số tiền đã chính xác.</p><div class="checkout-order-code">${escapeHtml(order.id)}</div><img class="payment-qr" src="${escapeHtml(order.paymentUrl)}" alt="Mã QR chuyển khoản ${escapeHtml(order.id)}" /><div class="checkout-success-details">Ngân hàng: <b>${escapeHtml(order.bankBin)}</b><br />Số tài khoản: <b>${escapeHtml(order.bankAccount)}</b><br />Chủ tài khoản: <b>${escapeHtml(order.bankAccountName)}</b><br />Số tiền: <b>${money(order.total)}</b><br />Nội dung: <b>${escapeHtml(order.id)}</b><br />Trạng thái: <b id="bankPaymentStatus">Đang chờ thanh toán</b><br />Thời hạn: <b id="paymentCountdown"></b></div><div class="checkout-success-actions"><a class="primary-button" href="order-tracking.html">Tra cứu đơn hàng</a><a id="retryBankPayment" class="secondary-link" href="checkout.html" hidden>Đặt lại đơn hàng</a><a class="secondary-link" href="index.html">Tiếp tục mua sắm</a></div></section>`;
+      startBankPaymentStatus(order);
+    }else{
+      items.forEach(({product})=>removeFromCart(product.name));
+      updateCartBadge();
+      root.innerHTML=`<section class="checkout-success"><span class="checkout-success-icon">✓</span><span class="section-kicker">ĐƠN HÀNG ĐÃ ĐƯỢC TẠO</span><h1>Cảm ơn bạn, <span id="successCustomer"></span>!</h1><p>Đơn hàng đã được lưu trên hệ thống TechZone.</p><div class="checkout-order-code">${escapeHtml(order.id)}</div><div class="checkout-success-details">Tổng thanh toán: <b>${money(order.total)}</b><br />Thanh toán: ${paymentName(order.paymentMethod)}<br />Tình trạng thanh toán: ${paymentStatusName(order.paymentStatus)}<br />Tra cứu đơn bằng mã và số điện thoại đã đặt.</div><div class="checkout-success-actions"><a class="primary-button" href="index.html">Tiếp tục mua sắm</a><a class="secondary-link" href="order-tracking.html">Tra cứu đơn hàng</a></div></section>`;
+      root.querySelector('#successCustomer').textContent=customerName;
+    }
     window.scrollTo({top:0,behavior:'smooth'});
   } catch(error) {
     toast(error.message);
+  } finally {
+    submitting=false;
+    if(submitButton.isConnected){
+      submitButton.disabled=false;
+      submitButton.innerHTML='Xác nhận đặt hàng <span>→</span>';
+    }
   }
 }
 
-render();
+function startBankPaymentStatus(order){
+  const deadline=Date.parse(order.paymentExpiresAt);
+  let interval;
+  const updateCountdown=()=>{
+    const remaining=Math.max(0,deadline-Date.now());
+    const countdown=root.querySelector('#paymentCountdown');
+    if(countdown)countdown.textContent=`${Math.floor(remaining/60000)}:${String(Math.floor(remaining%60000/1000)).padStart(2,'0')}`;
+    if(!remaining&&interval)clearInterval(interval);
+  };
+  const checkStatus=async()=>{
+    try{
+      const state=await request(`/payments/orders/${encodeURIComponent(order.id)}`);
+      const status=root.querySelector('#bankPaymentStatus');
+      if(status)status.textContent=paymentStatusName(state.paymentStatus);
+      if(state.paymentStatus==='paid')clearPaymentCartSnapshot();
+      if(['failed','expired'].includes(state.paymentStatus)){
+        const retry=root.querySelector('#retryBankPayment');
+        if(retry)retry.hidden=false;
+      }
+      if(['paid','failed','expired','refunded'].includes(state.paymentStatus)&&interval)clearInterval(interval);
+    }catch(error){
+      toast(`Không thể kiểm tra thanh toán: ${error.message}`);
+      if(interval)clearInterval(interval);
+    }
+  };
+  updateCountdown();
+  checkStatus();
+  interval=setInterval(()=>{updateCountdown();checkStatus()},5000);
+}
+
+async function initialize(){
+  try{
+    const user=await getCurrentUser();
+    if(!user){
+      location.replace('auth.html?next=checkout');
+      return;
+    }
+  }catch(error){
+    toast(`Không thể xác minh tài khoản: ${error.message}`);
+    root.innerHTML='<section class="checkout-empty"><h2>Không thể xác minh tài khoản</h2><p>Kiểm tra kết nối máy chủ rồi thử lại.</p><a class="primary-button" href="auth.html?next=checkout">Đăng nhập lại</a></section>';
+    return;
+  }
+  render();
+  try{
+    paymentConfig=await request('/payments/config');
+    renderPaymentOptions();
+  }catch(error){
+    toast(`Không tải được phương thức thanh toán: ${error.message}`);
+  }
+}
+
+initialize();

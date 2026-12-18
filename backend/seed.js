@@ -1,3 +1,4 @@
+import { loadEnv } from './utils/env.js';
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { categories, products } from '../frontend/js/catalog.js';
@@ -5,6 +6,8 @@ import { hashPassword } from './utils/auth.js';
 import { writeDb } from './utils/db.js';
 
 const dataDirectory = fileURLToPath(new URL('./data/', import.meta.url));
+
+await loadEnv();
 
 function brandOf(name) {
   for (const brand of ['Apple','Samsung','Xiaomi','Sony','Canon','ASUS','Logitech','Mac','Mijia']) {
@@ -19,7 +22,11 @@ const seededProducts = products.map(product => ({
   stock: product.category === 'Hàng cũ' ? 3 : 20
 }));
 
-const adminPassword = await hashPassword('Admin@123');
+if (!process.env.ADMIN_EMAIL || !process.env.ADMIN_PASSWORD) {
+  throw new Error('Hãy đặt ADMIN_EMAIL và ADMIN_PASSWORD trong backend/.env trước khi tạo dữ liệu mẫu.');
+}
+const adminEmail = process.env.ADMIN_EMAIL;
+const adminPassword = await hashPassword(process.env.ADMIN_PASSWORD);
 const database = {
   summary: {
     todayRevenue: 0,
@@ -49,7 +56,7 @@ const database = {
   users: [{
     id: 'admin-1',
     name: 'Quản trị viên TechZone',
-    email: 'admin@techzone.vn',
+    email: adminEmail,
     phone: '0900000000',
     role: 'admin',
     passwordHash: adminPassword.hash,
@@ -62,4 +69,3 @@ const database = {
 await mkdir(dataDirectory, { recursive: true });
 await writeDb(database);
 console.log(`Đã tạo dữ liệu mẫu: ${seededProducts.length} sản phẩm và tài khoản admin.`);
-console.log('Tài khoản admin: admin@techzone.vn / Admin@123');
