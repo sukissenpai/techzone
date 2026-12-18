@@ -21,7 +21,7 @@ npm run seed
 
 Local seed ghi đè toàn bộ `data/db.json`; không chạy khi cần giữ dữ liệu hiện có.
 
-Tài khoản mẫu: `admin@techzone.vn` / `Admin@123`.
+Để tạo dữ liệu mẫu, đặt `ADMIN_EMAIL` và `ADMIN_PASSWORD` trong `backend/.env` trước khi chạy seed. Lệnh seed chỉ khởi tạo database PostgreSQL khi database còn trống; với local JSON, lệnh sẽ ghi đè dữ liệu hiện có.
 
 ## Dùng chung dữ liệu với PostgreSQL
 
@@ -58,10 +58,15 @@ Thành viên cần đăng nhập lại để vào trang quản trị. Không có
 - `POST /api/admin/products`, `PATCH /api/admin/products/:id`, `PATCH /api/admin/products/:id/stock`
 - `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`
 - `POST /api/orders`, `GET /api/orders/lookup?code=...&phone=...`
+- `GET /api/payments/config`, `GET /api/payments/orders/:id`
+- `GET /api/payments/vnpay/ipn`, `GET /api/payments/vnpay/return`
+- `POST /api/payments/:id/confirm` and `POST /api/payments/:id/refund`: admin only
 - `PATCH /api/admin/orders/:id`: chuyển trạng thái theo luồng `Chờ xác nhận` → `Đang xử lý` → `Đang giao` → `Đã hoàn tất`; đơn `Chờ xác nhận` hoặc `Đang xử lý` có thể chuyển sang `Đã hủy`. Hủy đơn hoàn tồn kho đúng một lần; đơn đã giao/hoàn tất hoặc thiếu chi tiết sản phẩm không thể hủy.
 - `GET/PATCH /api/admin/*`: yêu cầu token qua header `Authorization: Bearer <token>`
+
+Đặt hàng yêu cầu tài khoản đã đăng nhập. COD hoạt động mặc định; VNPay sandbox và chuyển khoản VietQR chỉ được bật khi thông tin tương ứng đã cấu hình trong environment. Callback VNPay xác minh chữ ký trước khi cập nhật trạng thái thanh toán.
 
 Response thành công: `{ "success": true, "data": ... }`.
 Response lỗi: `{ "success": false, "error": { "code": "...", "message": "..." } }`.
 
-Chạy kiểm thử API sản phẩm, đồng bộ tồn kho và đặt hàng bằng `npm test`.
+Chạy kiểm thử API sản phẩm, xác thực, thanh toán và đồng bộ tồn kho bằng `npm test`.

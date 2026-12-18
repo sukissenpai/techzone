@@ -10,6 +10,7 @@ import test, { after, before } from 'node:test';
 
 const backendDirectory = fileURLToPath(new URL('../', import.meta.url));
 const token = 'integration-test-admin-token';
+const customerToken = 'integration-test-customer-token';
 let baseUrl;
 let databaseDirectory;
 let databasePath;
@@ -47,14 +48,28 @@ before(async () => {
     categories: [],
     promotions: [],
     settings: {},
-    users: [{ id: 'admin-test', role: 'admin' }],
-    sessions: [{ token, userId: 'admin-test', expiresAt: Date.now() + 60_000 }]
+    users: [{ id: 'admin-test', role: 'admin' }, { id: 'customer-test', role: 'customer' }],
+    sessions: [
+      { token, userId: 'admin-test', expiresAt: Date.now() + 60_000 },
+      { token: customerToken, userId: 'customer-test', expiresAt: Date.now() + 60_000 }
+    ]
   }));
   const port = await unusedPort();
   baseUrl = `http://127.0.0.1:${port}`;
   serverProcess = spawn(process.execPath, ['server.js'], {
     cwd: backendDirectory,
-    env: { ...process.env, NODE_ENV: 'test', DATABASE_URL: '', PORT: String(port), TECHZONE_DB_PATH: databasePath },
+    env: {
+      ...process.env,
+      NODE_ENV: 'test',
+      DATABASE_URL: '',
+      BANK_BIN: '',
+      BANK_ACCOUNT: '',
+      BANK_ACCOUNT_NAME: '',
+      VNPAY_TMN_CODE: '',
+      VNPAY_HASH_SECRET: '',
+      PORT: String(port),
+      TECHZONE_DB_PATH: databasePath
+    },
     stdio: ['ignore', 'pipe', 'pipe']
   });
   serverProcess.stdout.on('data', chunk => { serverOutput += chunk; });
@@ -114,6 +129,17 @@ test('product edits and order lifecycle preserve inventory across cancellation a
   assert.equal(created.response.status, 201);
   const product = created.result.data;
   assert.equal(product.stock, 5);
+  const unavailablePayment = await request('/api/orders', {
+    method: 'POST',
+    authToken: customerToken,
+    body: {
+      recipient: { fullName: 'Khách kiểm thử', phone: '0901234567', province: 'Hà Nội', district: 'Ba Đình', address: '1 phố mẫu' },
+      items: [{ productId: product.id, quantity: 1 }],
+      paymentMethod: 'bank'
+    }
+  });
+  assert.equal(unavailablePayment.response.status, 503);
+  assert.equal(unavailablePayment.result.error.code, 'PAYMENT_METHOD_UNAVAILABLE');
   assert.equal(product.status, 'active');
 
   for (const invalidProduct of [
@@ -162,14 +188,14 @@ test('product edits and order lifecycle preserve inventory across cancellation a
   const recipient = { fullName: 'Khách kiểm thử', phone: '0901234567', province: 'Hà Nội', district: 'Ba Đình', address: '1 phố mẫu' };
   const rejectedOrder = await request('/api/orders', {
     method: 'POST',
-    authenticated: false,
+    authToken: customerToken,
     body: { recipient, items: [{ productId: product.id, quantity: 2 }, { productId: product.id, quantity: 3 }] }
   });
   assert.equal(rejectedOrder.response.status, 409);
 
   const order = await request('/api/orders', {
     method: 'POST',
-    authenticated: false,
+    authToken: customerToken,
     body: { recipient, items: [{ productId: product.id, quantity: 2 }] }
   });
   assert.equal(order.response.status, 201);
@@ -215,7 +241,7 @@ test('product edits and order lifecycle preserve inventory across cancellation a
 
   const concurrentOrders = await Promise.all([1, 2].map(() => request('/api/orders', {
     method: 'POST',
-    authenticated: false,
+    authToken: customerToken,
     body: { recipient, items: [{ productId: product.id, quantity: 3 }] }
   })));
   assert.deepEqual(concurrentOrders.map(item => item.response.status).sort(), [201, 409]);
@@ -224,7 +250,7 @@ test('product edits and order lifecycle preserve inventory across cancellation a
 
   const shippedOrder = await request('/api/orders', {
     method: 'POST',
-    authenticated: false,
+    authToken: customerToken,
     body: { recipient, items: [{ productId: product.id, quantity: 1 }] }
   });
   assert.equal(shippedOrder.response.status, 201);

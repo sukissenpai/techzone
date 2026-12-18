@@ -41,7 +41,7 @@ export const categories = [
 function makeProduct([name,type,emoji,price], group) {
   const slug = name.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   const isUsed = group === 'Hàng cũ';
-  return {id:slug,name,type,category:group,categories:[group],desc:isUsed?'Đã qua sử dụng · Tình trạng theo từng máy':'Sản phẩm chính hãng · Bảo hành theo nhà sản xuất',price,old:Math.round(price*1.08/10000)*10000,off:'Ưu đãi',emoji,color:'#eaf5fb',badge:isUsed?'Hàng cũ':'Ưu đãi tốt'};
+  return {id:slug,name,type,category:group,categories:[group],desc:isUsed?'Đã qua sử dụng · Tình trạng theo từng máy':'Sản phẩm chính hãng · Bảo hành theo nhà sản xuất',price,old:Math.round(price*1.08/10000)*10000,off:'Ưu đãi',emoji,color:'#f2edfa',badge:isUsed?'Hàng cũ':'Ưu đãi tốt'};
 }
 
 export const products = groups.flatMap(([group,items]) => items.map(item => makeProduct(item,group)));

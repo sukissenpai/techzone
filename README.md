@@ -22,10 +22,10 @@ TMDT_FINAL/
 │   ├── products.html           # Danh sách, tìm kiếm và lọc sản phẩm
 │   ├── product-detail.html     # Chi tiết và đánh giá sản phẩm
 │   ├── cart.html               # Giỏ hàng
-│   ├── checkout.html           # Luồng thanh toán demo
+│   ├── checkout.html           # Tạo đơn và chọn phương thức thanh toán
 │   ├── saved-products.html     # Yêu thích và so sánh
 │   ├── order-tracking.html     # Tra cứu đơn và lịch sử mua hàng
-│   ├── auth.html                # Đăng nhập / đăng ký demo
+│   ├── auth.html                # Đăng nhập / đăng ký tài khoản
 │   ├── admin.html               # Giao diện quản trị
 │   ├── about.html, stores.html, customer-service.html,
 │   │   buying-guide.html, shipping.html, payment.html,
@@ -49,7 +49,8 @@ TMDT_FINAL/
 - `frontend/js/cart.js`, `cart-page.js`: giỏ hàng lưu trong trình duyệt.
 - `frontend/js/saved-products.js`: danh sách yêu thích và tối đa 4 sản phẩm để so sánh.
 - `frontend/js/product-detail.js`: trang chi tiết, điều kiện đánh giá và thông tin sản phẩm.
-- `frontend/js/checkout.js`: giao diện nhập người nhận, giao hàng và phương thức thanh toán demo.
+- `frontend/js/checkout.js`: báo giá từ backend, nhập người nhận và gửi đơn.
+- `frontend/js/payment-result.js`: kiểm tra kết quả thanh toán đã được backend xác nhận.
 
 ## Chạy cửa hàng và admin
 
@@ -71,7 +72,7 @@ Mở `http://127.0.0.1:3000`. Live Server có thể dùng để xem giao diện 
 | Danh sách sản phẩm | `frontend/products.html` | Tìm theo tên, lọc thương hiệu và khoảng giá, sắp xếp, chọn danh mục |
 | Chi tiết sản phẩm | `frontend/product-detail.html` | Giá và tồn kho từ API, thông tin cơ bản, yêu thích/so sánh và phần đánh giá |
 | Giỏ hàng | `frontend/cart.html` | Thêm, xóa, tăng giảm số lượng sản phẩm; lưu trong trình duyệt |
-| Thanh toán | `frontend/checkout.html` | Tạo đơn qua API; phí giao và phương thức thanh toán vẫn ở chế độ demo |
+| Thanh toán | `frontend/checkout.html` | Báo giá và tạo đơn qua API; hỗ trợ COD, VietQR và VNPay Sandbox khi đã cấu hình |
 | Yêu thích và so sánh | `frontend/saved-products.html` | Danh sách yêu thích; bảng so sánh từ 2 đến 4 sản phẩm |
 | Tra cứu đơn hàng | `frontend/order-tracking.html` | Tra cứu đơn qua API bằng mã đơn và số điện thoại |
 | Tài khoản | `frontend/auth.html` | Đăng nhập và đăng ký qua API |
@@ -92,7 +93,7 @@ Mở `http://127.0.0.1:3000`. Live Server có thể dùng để xem giao diện 
 
 ## Backend hiện có
 
-Backend là ứng dụng Node.js trong `backend/`. Local mặc định lưu dữ liệu trong `backend/data/db.json`; khi cấu hình `DATABASE_URL`, backend dùng PostgreSQL chung cho cửa hàng và tất cả admin. Yêu cầu Node.js 18 trở lên.
+Backend là ứng dụng Node.js trong `backend/`. Local mặc định lưu dữ liệu trong `backend/data/db.json`; khi cấu hình `DATABASE_URL`, backend dùng PostgreSQL chung cho cửa hàng và tất cả admin. Tạo đơn cần đăng nhập; VNPay Sandbox và chuyển khoản chỉ hoạt động khi được cấu hình. Yêu cầu Node.js 18 trở lên.
 
 ```powershell
 cd backend
@@ -107,9 +108,8 @@ Khi dùng PostgreSQL, chạy `npm run db:import` một lần để nhập dữ l
 
 ## Giới hạn bản demo
 
-Các mục sau chưa hoàn chỉnh để dùng cho bán hàng thật:
+Các luồng đặt đơn, tài khoản, tra cứu và thanh toán đã kết nối API backend. VNPay hiện dùng sandbox; đối soát chuyển khoản vẫn do admin xác nhận. Các mục dưới đây vẫn cần hoàn thiện trước khi dùng cho bán hàng thật:
 
-- Tích hợp thanh toán thật và đối soát giao dịch.
 - Gửi đánh giá chỉ khi đơn đã được giao cho tài khoản đã mua.
 
-Một số tính năng tài khoản, đơn hàng và quản trị đã dùng backend; các phần thanh toán, đánh giá đã xác minh và một số dịch vụ vẫn cần hoàn thiện trước khi bán hàng thật.
+Một số tính năng đánh giá đã xác minh và các dịch vụ vận hành khác vẫn cần hoàn thiện trước khi bán hàng thật.

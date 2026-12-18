@@ -1,4 +1,5 @@
 import { money } from './catalog.js';
+import { getAuthToken } from './auth-session.js';
 
 const API_BASE = '/api/admin';
 const routeNames = {dashboard:'Tổng quan',analytics:'Phân tích bán hàng',orders:'Đơn hàng',products:'Sản phẩm',categories:'Danh mục',customers:'Khách hàng',promotions:'Khuyến mãi',settings:'Cài đặt'};
@@ -21,7 +22,7 @@ const orderTransitions = {'Chờ xác nhận':['Đang xử lý','Đã hủy'],'�
 
 function applyDatabase(db){orders=db.orders||[];customers=db.customers||[];inventory=db.products||[];promotions=db.promotions||[];summary=db.summary||summary;salesTrend=db.salesTrend||[];channels=db.channels||[];bestSellers=db.bestSellers||[];adminCategories=db.categories||[];storeSettings=db.settings||storeSettings}
 async function loadAdminData(){
-  const token=sessionStorage.getItem('techzone-auth-token');
+  const token=getAuthToken();
   if(!token){location.href='auth.html?next=admin';return}
   try{const response=await fetch(`${API_BASE}/bootstrap`,{headers:{Authorization:`Bearer ${token}`}});const result=await response.json();if(response.ok){applyDatabase(result.data||result);backendAvailable=true;renderRoute();return}toast(result.error?.message||'Không tải được dữ liệu quản trị.')}
   catch(error){toast(`Không tải được backend: ${error.message}`)}

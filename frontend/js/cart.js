@@ -1,6 +1,8 @@
 import { products } from './catalog.js';
+import { getAuthToken } from './auth-session.js';
 
 const CART_KEY = 'techzone-cart-v2';
+const PENDING_ADD_KEY = 'techzone-pending-cart-add';
 let toastTimer;
 
 export function getCart() {
@@ -28,11 +30,38 @@ export function getCartItems() {
   })).filter(item => item.product);
 }
 
-export function addToCart(name) {
+export function addToCart(name, quantity = 1, next = 'cart') {
+  const count = Number(quantity);
+  if (!products.some(product => product.name === name) || !Number.isSafeInteger(count) || count < 1 || count > 99) {
+    toast('Sản phẩm hoặc số lượng không hợp lệ.');
+    return false;
+  }
+  if (!getAuthToken()) {
+    sessionStorage.setItem(PENDING_ADD_KEY, JSON.stringify({ name, quantity: count }));
+    location.href = `auth.html?next=${encodeURIComponent(next)}`;
+    return false;
+  }
   const cart = getCart();
-  cart[name] = (cart[name] || 0) + 1;
+  cart[name] = (cart[name] || 0) + count;
   saveCart(cart);
-  toast(`Đã thêm ${name} vào giỏ hàng`);
+  document.dispatchEvent(new CustomEvent('techzone:cart-add', {
+    detail: { product: name, quantity: count }
+  }));
+  toast(`Đã thêm ${count > 1 ? `${count} sản phẩm` : name} vào giỏ hàng`);
+  return true;
+}
+
+export function consumePendingCartAdd() {
+  const pending = sessionStorage.getItem(PENDING_ADD_KEY);
+  sessionStorage.removeItem(PENDING_ADD_KEY);
+  if (!pending) return null;
+  try {
+    const action = JSON.parse(pending);
+    if (typeof action.name === 'string' && Number.isSafeInteger(action.quantity)) return action;
+  } catch {
+    return null;
+  }
+  return null;
 }
 
 export function setCartQuantity(name, quantity) {
@@ -45,6 +74,16 @@ export function setCartQuantity(name, quantity) {
 export function removeFromCart(name) {
   const cart = getCart();
   delete cart[name];
+  saveCart(cart);
+}
+
+export function removePurchasedItems(items) {
+  const cart = getCart();
+  for (const { name, quantity } of items) {
+    const remaining = Math.max(0, Number(cart[name] || 0) - Number(quantity || 0));
+    if (remaining) cart[name] = remaining;
+    else delete cart[name];
+  }
   saveCart(cart);
 }
 

@@ -1,10 +1,13 @@
 :root{--ease-out:cubic-bezier(.2,.75,.25,1);--motion-fast:180ms;--motion-medium:320ms}
 html{scroll-behavior:smooth}
-body{animation:page-arrive .55s var(--ease-out) both}
+body{animation:page-arrive .5s var(--ease-out) both}
+@view-transition{navigation:auto}
+::view-transition-old(root){animation:page-leave .16s ease both}
+::view-transition-new(root){animation:page-enter .38s var(--ease-out) both}
 a,button,input,select,textarea{transition:color var(--motion-fast) var(--ease-out),background-color var(--motion-fast) var(--ease-out),border-color var(--motion-fast) var(--ease-out),box-shadow var(--motion-fast) var(--ease-out)}
 button:active{filter:brightness(.94);transform:scale(.97)}
 .primary-button:active{transform:translateY(1px) scale(.98)}
-:focus-visible{outline:3px solid #46a9d6;outline-offset:3px}
+:focus-visible{outline:3px solid #a88fd2;outline-offset:3px}
 ::selection{background:#bce8fa;color:#15324a}
 
 /* Reveal content with a light rise, similar to a retail product landing page. */
@@ -30,12 +33,24 @@ body.menu-open .floating-actions{z-index:45}
 .hero-banner:hover .sale-banner-image{transform:scale(1.018)}
 .hero-banner.is-switching .sale-banner-image{opacity:.35}
 .search:focus-within,.store-search:focus-within{box-shadow:0 0 0 4px #38a6d533}
-.see-all:hover,.head-link:hover,.quick-nav a:hover{color:#087bb9;transform:translateY(-2px)}
+.see-all:hover{color:#61458e;transform:translateY(-2px)}
+.head-link:hover,.quick-nav a:hover{color:#f0eafa;transform:translateY(-2px)}
 .review-play{transition:transform .25s var(--ease-out),box-shadow .25s var(--ease-out)}
-.review-card:hover .review-play{transform:translate(-50%,-50%) scale(1.1);box-shadow:0 0 0 8px #087bb92b}
+.review-card:hover .review-play{transform:translate(-50%,-50%) scale(1.1);box-shadow:0 0 0 8px #8060b42b}
 
-@keyframes page-arrive{from{opacity:.72}to{opacity:1}}
+@keyframes page-arrive{from{opacity:.68;filter:blur(2px)}to{opacity:1;filter:blur(0)}}
+@keyframes page-leave{to{opacity:0;filter:blur(2px)}}
+@keyframes page-enter{from{opacity:0;transform:translateY(9px);filter:blur(2px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
 @keyframes menu-arrive{from{opacity:0;transform:translate(-50%,-12px)}to{opacity:1;transform:translate(-50%,0)}}
 @keyframes content-arrive{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 @keyframes backdrop-arrive{from{opacity:0}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.motion-reveal{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.motion-reveal{opacity:1;transform:none}::view-transition-old(root),::view-transition-new(root){animation-duration:.01ms!important}}
+/* Retail interaction feedback */
+@media (hover:hover){.product-card:hover .product-visual{box-shadow:0 8px 20px #8060b414}.buy-btn:hover,.detail-add-button:hover,.primary-button:hover{box-shadow:0 7px 18px #8060b426}.product-title-link:hover{text-decoration:underline;text-decoration-color:#d8cbee;text-underline-offset:2px}}
+.wish-toggle.is-active{animation:favorite-pop .34s var(--ease-out)}
+.cart-badge-pop{animation:cart-badge-pop .48s var(--ease-out)}
+.cart-button-pop{animation:cart-added-pop .42s var(--ease-out)}
+.buy-btn:focus-visible,.compare-toggle:focus-visible,.detail-add-button:focus-visible,.detail-buy-button:focus-visible,.primary-button:focus-visible{outline:3px solid #c5b4e7;outline-offset:3px}
+@keyframes favorite-pop{0%{transform:scale(.78)}55%{transform:scale(1.22)}100%{transform:scale(1)}}
+@keyframes cart-badge-pop{0%{transform:scale(.7)}55%{transform:scale(1.32)}100%{transform:scale(1)}}
+@keyframes cart-added-pop{0%{transform:scale(.97)}45%{transform:scale(1.035)}100%{transform:scale(1)}}

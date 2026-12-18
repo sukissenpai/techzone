@@ -1,5 +1,6 @@
 import { products, productCard, money } from './catalog.js';
 import { toast } from './cart.js';
+import { getAuthToken } from './auth-session.js';
 
 const WISHLIST_KEY = 'techzone-wishlist-v1';
 const COMPARE_KEY = 'techzone-compare-v1';
@@ -61,6 +62,10 @@ document.addEventListener('click', event => {
   if (!favorite && !comparison) return;
   event.preventDefault();
   event.stopPropagation();
+  if (favorite && !getAuthToken()) {
+    location.href = 'auth.html?next=favorites';
+    return;
+  }
   if (favorite) {
     const id = favorite.dataset.wishlist, ids = read(WISHLIST_KEY), exists = ids.includes(id);
     write(WISHLIST_KEY, exists ? ids.filter(item => item !== id) : [...ids, id]);

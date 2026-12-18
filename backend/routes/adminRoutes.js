@@ -144,6 +144,9 @@ export async function handleAdmin(req, res, path) {
       }
 
       if (input.status === 'Đã hủy') {
+        if (existing.paymentStatus === 'paid') {
+          throw new HttpError(409, 'REFUND_REQUIRED', 'Đơn đã thanh toán cần được hoàn tiền trước khi hủy.');
+        }
         if (!Array.isArray(existing.orderItems) || existing.orderItems.length === 0) {
           throw new HttpError(409, 'ORDER_ITEMS_UNAVAILABLE', 'Không thể hủy đơn vì thiếu chi tiết sản phẩm để hoàn tồn kho.');
         }
@@ -171,9 +174,36 @@ export async function handleAdmin(req, res, path) {
           product.stock += quantity;
           product.updatedAt = nextProductVersion(product);
         }
+        if (existing.paymentStatus === 'pending') {
+          existing.paymentStatus = 'failed';
+          current.payments ||= [];
+          current.payments.push({
+            orderId: existing.id,
+            provider: existing.paymentMethod,
+            amount: existing.total,
+            status: 'failed',
+            transactionId: '',
+            createdAt: new Date().toISOString(),
+            rawResponse: { note: 'Đơn hàng đã bị hủy' }
+          });
+        }
       }
 
       existing.status = input.status;
+      if (input.status === 'Đã hoàn tất' && existing.paymentMethod === 'cod' && existing.paymentStatus === 'unpaid') {
+        existing.paymentStatus = 'paid';
+        existing.paidAt = new Date().toISOString();
+        current.payments ||= [];
+        current.payments.push({
+          orderId: existing.id,
+          provider: 'cod',
+          amount: existing.total,
+          status: 'paid',
+          transactionId: '',
+          createdAt: existing.paidAt,
+          rawResponse: { confirmedBy: 'admin', note: 'Đã hoàn tất đơn COD' }
+        });
+      }
       return existing;
     });
     return sendSuccess(res, 200, order);
