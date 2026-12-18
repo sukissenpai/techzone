@@ -51,13 +51,14 @@ function redirectAfterLogin(user) {
     location.href = destinations[nextPage];
     return true;
   }
-  return false;
+  location.href = 'index.html';
+  return true;
 }
 
-function completeLogin(user) {
+function completeLogin(user, shouldRedirect = true) {
   const pendingAdd = consumePendingCartAdd();
   if (pendingAdd) addToCart(pendingAdd.name, pendingAdd.quantity);
-  if (redirectAfterLogin(user)) return;
+  if (shouldRedirect && redirectAfterLogin(user)) return;
   showAccount(user);
 }
 
@@ -132,7 +133,7 @@ loginForm.addEventListener('submit', async event => {
   if (!loginForm.reportValidity()) return;
   const data = new FormData(loginForm);
   try {
-    const response = await fetch('/api/auth/login', {
+    const result = await request('/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -140,8 +141,6 @@ loginForm.addEventListener('submit', async event => {
         password: String(data.get('password'))
       })
     });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error?.message || 'Đăng nhập không thành công.');
     storeAuthToken(result.token, data.get('remember') === 'on');
     sessionStorage.setItem('techzone-admin-session', result.user.role === 'admin' ? '1' : '0');
     completeLogin(result.user);
@@ -156,7 +155,7 @@ registerForm.addEventListener('submit', async event => {
   if (!registerForm.reportValidity()) return;
   const data = new FormData(registerForm);
   try {
-    const response = await fetch('/api/auth/register', {
+    const result = await request('/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -166,8 +165,6 @@ registerForm.addEventListener('submit', async event => {
         password: String(data.get('password'))
       })
     });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error?.message || 'Đăng ký không thành công.');
     storeAuthToken(result.token);
     sessionStorage.setItem('techzone-admin-session', '0');
     completeLogin(result.user);
@@ -203,7 +200,7 @@ async function restoreSession() {
   try {
     const user = await request('/auth/me', { headers: { Authorization: `Bearer ${token}` } });
     sessionStorage.setItem('techzone-admin-session', user.role === 'admin' ? '1' : '0');
-    completeLogin(user);
+    completeLogin(user, user.role === 'admin' || Boolean(nextPage));
   } catch (error) {
     if (/phiên đăng nhập|token|tài khoản/i.test(error.message)) clearAuthToken();
     else toast(`Không thể xác minh phiên đăng nhập: ${error.message}`);

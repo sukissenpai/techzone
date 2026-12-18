@@ -1,7 +1,31 @@
 import { categories, products, renderProducts } from './catalog.js';
 import { addToCart, toast } from './cart.js';
+import { getCurrentUser } from './auth-session.js';
 
 renderProducts();
+
+async function showSignedInUser() {
+  const accountLabel = document.querySelector('#headerAccountLabel');
+  if (!accountLabel) return;
+
+  try {
+    const user = await getCurrentUser();
+    if (!user) return;
+
+    const userName = document.createElement('b');
+    userName.textContent = user.name;
+    accountLabel.replaceChildren(
+      document.createTextNode('Chào mừng'),
+      document.createElement('br'),
+      userName
+    );
+    accountLabel.parentElement.setAttribute('aria-label', `Tài khoản của ${user.name}`);
+  } catch (error) {
+    toast(`Không thể xác minh phiên đăng nhập: ${error.message}`);
+  }
+}
+
+showSignedInUser();
 
 function currentFilter() {
   return document.querySelector('.deal-pills button.active')?.dataset.filter || 'Tất cả';
