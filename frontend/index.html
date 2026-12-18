@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#087bb9" />
+  <meta name="theme-color" content="#8060b4" />
   <title>TechZone — Công nghệ trong tầm tay</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -11,6 +11,8 @@
   <link rel="stylesheet" href="css/base.css" />
   <link rel="stylesheet" href="css/components.css" />
   <link rel="stylesheet" href="css/responsive.css" />
+  <link rel="stylesheet" href="css/promo-effects.css" />
+  <link rel="stylesheet" href="css/christmas-deals.css" />
   <link rel="stylesheet" href="css/catalog-notes.css" />
   <link rel="stylesheet" href="css/banners.css" />
   <link rel="stylesheet" href="css/navigation.css" />
@@ -18,6 +20,8 @@
   <link rel="stylesheet" href="css/product-detail.css" />
   <link rel="stylesheet" href="css/floating-actions.css" />
 <link rel="stylesheet" href="css/motion.css" />  <link rel="stylesheet" href="css/saved-products.css" />
+<link rel="stylesheet" href="css/snowfall.css" />
+<link rel="stylesheet" href="css/interaction-hover.css" />
 </head>
 <body>
   <div class="topline"><div class="container topline-inner"><span>✦ Ưu đãi cuối tuần · Giá tốt mỗi ngày</span><div><a href="#uudai">Ưu đãi thành viên</a><i></i><a href="order-tracking.html">Tra cứu đơn hàng</a><i></i><a href="#hotro">Hỗ trợ khách hàng</a></div></div></div>
@@ -26,7 +30,6 @@
       <a class="brand" href="#top" aria-label="TechZone trang chủ"><span class="brand-icon">T</span><span>tech<span>zone</span><small>TECHNOLOGY STORE</small></span></a>
       <button class="catalog-btn" id="catalogBtn" aria-controls="megaMenu" aria-expanded="false"><span class="hamb"><b></b><b></b><b></b></span>Danh mục</button>
       <form class="search" id="searchForm"><input id="searchInput" type="search" placeholder="Bạn muốn tìm sản phẩm nào?" autocomplete="off" /><button aria-label="Tìm kiếm">⌕</button></form>
-      <a class="head-link location" href="stores.html"><span class="head-icon">⌖</span><span>Xem giá tại<br><b>Hồ Chí Minh</b></span></a>
       <a class="head-link" href="stores.html"><span class="head-icon">♧</span><span>Cửa hàng<br><b>gần bạn</b></span></a>
       <a class="head-link" href="auth.html"><span class="head-icon">♙</span><span>Đăng nhập<br><b>Tài khoản</b></span></a>
       <a class="head-link saved-header-link" href="saved-products.html" aria-label="Mở danh sách yêu thích và so sánh"><span class="head-icon">♡<em id="savedCount" class="saved-count" hidden>0</em></span><span>Yêu thích<br><b>&amp; so sánh</b></span></a>
@@ -39,7 +42,20 @@
     <section class="hero-layout">
       <div class="hero-center">
         <div class="hero-banner" id="heroBanner" aria-label="Banner khuyến mãi"><a class="hero-image-link" id="heroImageLink" href="products.html?category=Khuyến%20mãi"><img class="sale-banner-image" id="heroImage" src="assets/banners/apple-sale.png" alt="Apple sale off, giảm giá đến 50%" /></a><button class="hero-arrow hero-prev" id="heroPrev" aria-label="Banner trước">‹</button><button class="hero-arrow hero-next" id="heroNext" aria-label="Banner tiếp theo">›</button><div class="hero-dots" id="heroDots" aria-label="Chọn banner"></div></div>
-        <div class="hero-promos"><a href="products.html?category=Laptop" class="promo promo-purple"><span>HỌC TẬP<br />THẢNH THƠI</span><b>Laptop giảm đến 5 triệu</b><i>↗</i></a><a href="products.html?category=Phụ%20kiện" class="promo promo-orange"><span>ĐẠI TIỆC<br />PHỤ KIỆN</span><b>Deal ngon từ 99K</b><i>↗</i></a><a href="products.html?category=Thu%20cũ%20đổi%20mới" class="promo promo-blue"><span>ĐỔI CŨ<br />LÊN ĐỜI</span><b>Trợ giá đến 2 triệu</b><i>↗</i></a></div>
+        <div class="hero-promos">
+          <a href="products.html?category=Laptop" class="promo promo-purple">
+            <img class="promo-art promo-art-laptop" src="assets/banners/back-to-school.png" alt="" aria-hidden="true" />
+            <span>HỌC TẬP<br />THẢNH THƠI</span><b>Laptop giảm đến 5 triệu</b><i aria-hidden="true">↗</i>
+          </a>
+          <a href="products.html?category=Phụ%20kiện" class="promo promo-orange">
+            <img class="promo-art promo-art-accessory" src="assets/banners/tech-accessory-festival.png" alt="" aria-hidden="true" />
+            <span>ĐẠI TIỆC<br />CÔNG NGHỆ</span><b>Deal ngon từ 99K</b><i aria-hidden="true">↗</i>
+          </a>
+          <a href="products.html?category=Thu%20cũ%20đổi%20mới" class="promo promo-blue">
+            <img class="promo-art promo-art-upgrade" src="assets/banners/honor-pad-x9b-max-sale.png" alt="" aria-hidden="true" />
+            <span>ĐỔI CŨ<br />LÊN ĐỜI</span><b>Trợ giá đến 2 triệu</b><i aria-hidden="true">↗</i>
+          </a>
+        </div>
       </div>
       <aside class="right-promos"><a href="#deals" class="mini-promo mini-dark"><span>HOT DEAL</span><h3>Galaxy<br />mới ra mắt</h3><b>Quà đến 3 triệu</b><div class="mini-phone">✦</div></a><a href="products.html?category=Điện%20thoại%2C%20Tablet" class="mini-promo mini-pink"><span>GÓC APPLE</span><h3>Chạm vào<br />đẳng cấp</h3><b>Ưu đãi đến 20%</b><div class="mini-apple">●</div></a></aside>
     </section>
@@ -52,7 +68,7 @@
       <a class="category-card cat-watch" href="products.html?category=Đồng%20hồ%2C%20camera" data-filter="Đồng hồ"><span class="category-art">⌚</span><b>Đồng hồ</b><small>Thông minh · Thời trang</small></a>
       <a class="category-card cat-accessory" href="products.html?category=Phụ%20kiện" data-filter="Phụ kiện"><span class="category-art">🔋</span><b>Phụ kiện</b><small>Sạc · Cáp · Ốp lưng</small></a>
     </div></section>
-    <section class="deal-section" id="deals"><div class="deal-head"><div><span class="deal-flash">⚡ FLASH SALE</span><h2>Chốt deal cực hời</h2><p>Ưu đãi có hạn, chọn ngay sản phẩm bạn yêu thích</p></div><div class="countdown-label">Kết thúc sau <div class="countdown"><b>05</b><i>:</i><b>42</b><i>:</i><b>18</b></div></div></div><div class="deal-pills"><button class="active" data-filter="Tất cả">Tất cả</button><button data-filter="Điện thoại">Điện thoại</button><button data-filter="Laptop">Laptop</button><button data-filter="Tablet">Máy tính bảng</button><button data-filter="Phụ kiện">Phụ kiện</button><a href="products.html?category=Khuyến%20mãi">Xem tất cả →</a></div><div class="product-grid" id="dealProducts"></div><small class="catalog-note">Tên model là sản phẩm thực tế; giá và ưu đãi trong giao diện là dữ liệu minh họa.</small></section>
+    <section class="deal-section holiday-deals" id="deals"><div class="deal-head"><div><div class="deal-eyebrow"><span class="deal-flash">⚡ FLASH SALE</span><span class="deal-season-label">🎄 GIÁNG SINH</span></div><h2>Chốt deal cực hời</h2><p>Ưu đãi có hạn, chọn ngay sản phẩm bạn yêu thích</p></div><div class="countdown-label">Kết thúc sau <div class="countdown" role="timer" aria-label="Thời gian ưu đãi còn lại" aria-live="off"><b data-countdown-hours>06</b><i>:</i><b data-countdown-minutes>00</b><i>:</i><b data-countdown-seconds>00</b></div></div></div><div class="deal-pills"><button class="active" data-filter="Tất cả">Tất cả</button><button data-filter="Điện thoại">Điện thoại</button><button data-filter="Laptop">Laptop</button><button data-filter="Tablet">Máy tính bảng</button><button data-filter="Phụ kiện">Phụ kiện</button><a href="products.html?category=Khuyến%20mãi">Xem tất cả →</a></div><div class="product-grid" id="dealProducts"></div><small class="catalog-note">Tên model là sản phẩm thực tế; giá và ưu đãi trong giao diện là dữ liệu minh họa.</small></section>
     <section class="brand-banner" id="uudai"><div><span>ĐẶC QUYỀN THÀNH VIÊN TECHZONE</span><h2>Mua sắm càng vui,<br />ưu đãi càng nhiều</h2><p>Tích điểm mỗi đơn hàng · Voucher sinh nhật · Ưu đãi độc quyền</p><a href="auth.html">Khám phá quyền lợi <b>→</b></a></div><div class="member-art"><div class="orbit"></div><div class="member-card"><span>TECHZONE</span><b>MEMBER</b><strong>✦</strong><small>MEMBER SINCE 2024</small></div><div class="sparkle">✦</div></div></section>
     <section class="best-section" id="products"><div class="section-heading"><div><span class="section-kicker">ĐƯỢC YÊU THÍCH</span><h2>Sản phẩm nổi bật</h2></div><a class="see-all" href="products.html?category=Tất%20cả">Khám phá thêm <b>→</b></a></div><div class="product-grid" id="bestProducts"></div><small class="catalog-note">Tên model là sản phẩm thực tế; giá hiển thị là dữ liệu minh họa cho bản mẫu.</small></section>
     <section class="review-section"><div class="section-heading"><div><span class="section-kicker">GÓC NHÌN CÔNG NGHỆ</span><h2>KOL review sản phẩm</h2></div><a class="review-all" href="reviews.html">Xem tất cả video <b>→</b></a></div><div class="review-grid" id="kolReviewGrid"></div><small class="catalog-note">Video review sẽ được kết nối từ backend; hiện tại đây là khung xem trước.</small></section>
@@ -62,9 +78,12 @@
   <div class="review-modal" id="reviewModal" hidden><div class="review-modal-card" role="dialog" aria-modal="true" aria-labelledby="reviewTitle"><div class="review-modal-head"><div><b class="review-modal-title" id="reviewTitle"></b><span class="review-modal-platform"></span></div><button class="review-modal-close" type="button" data-close-review aria-label="Đóng">×</button></div><div class="review-player"><iframe title="Video review sản phẩm" allow="autoplay; encrypted-media; picture-in-picture; web-share" allowfullscreen hidden></iframe><div class="review-modal-fallback" hidden><span>▶</span><b>Video chưa được kết nối</b><small>Thêm URL YouTube Shorts, TikTok hoặc Facebook Reels vào dữ liệu review để bật trình phát.</small><a class="review-external" target="_blank" rel="noopener noreferrer" hidden>Mở video bên ngoài</a></div></div></div></div>
   <div class="toast" id="toast" role="status"></div>
   <script type="module" src="js/main.js"></script>
+  <script src="js/countdown.js" defer></script>
   <script type="module" src="js/banner.js"></script>
   <script type="module" src="js/reviews-home.js"></script>
   <script type="module" src="js/floating-actions.js"></script>
 <script type="module" src="js/motion.js"></script>  <script type="module" src="js/saved-products.js"></script>
+<script src="js/snowfall.js" defer></script>
+<div class="snowfall-layer" aria-hidden="true"></div>
 </body>
 </html>

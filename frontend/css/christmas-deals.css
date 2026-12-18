@@ -1,0 +1,74 @@
+.deal-section.holiday-deals {
+  background:
+    radial-gradient(circle at 92% 8%, #edbf6540 0 3px, transparent 4px),
+    radial-gradient(circle at 87% 24%, #ffffff22 0 2px, transparent 3px),
+    linear-gradient(125deg, #07553f 0%, #11774d 54%, #a1263b 135%);
+  box-shadow: 0 12px 30px #174b3924;
+}
+
+.holiday-deals::before {
+  z-index: 0;
+  right: -95px;
+  top: -220px;
+  width: 380px;
+  height: 380px;
+  background: radial-gradient(circle, #d12d4945 0%, #d12d4922 53%, transparent 70%);
+}
+
+.holiday-deals::after {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 20px;
+  left: 20px;
+  height: 11px;
+  content: "";
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 12px 5px, #ffe28a 0 3px, transparent 3.6px) 0 0 / 48px 11px repeat-x,
+    radial-gradient(circle at 36px 5px, #ff7180 0 3px, transparent 3.6px) 0 0 / 48px 11px repeat-x;
+  filter: drop-shadow(0 0 5px #ffdf8855);
+}
+
+.holiday-deals > * {
+  position: relative;
+  z-index: 2;
+}
+
+.deal-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.holiday-deals .deal-flash {
+  color: #ffe5a0;
+}
+
+.deal-season-label {
+  padding: 3px 7px;
+  border: 1px solid #ffffff56;
+  border-radius: 20px;
+  background: #ffffff18;
+  color: #fff4d0;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .8px;
+}
+
+.holiday-deals .countdown b {
+  border: 1px solid #f4d18a;
+  background: #9e2535;
+  box-shadow: 0 2px 0 #501d2a;
+}
+
+.holiday-deals .deal-pills button.active,
+.holiday-deals .deal-pills button:hover {
+  color: #07553f;
+  box-shadow: 0 3px 10px #052f2238;
+}
+
+@media (max-width: 700px) {
+  .holiday-deals::after { right: 12px; left: 12px; }
+  .deal-season-label { font-size: 7px; }
+}

@@ -32,6 +32,7 @@ export function addToCart(name) {
   const cart = getCart();
   cart[name] = (cart[name] || 0) + 1;
   saveCart(cart);
+  document.dispatchEvent(new CustomEvent('techzone:cart-add', { detail: { product: name } }));
   toast(`Đã thêm ${name} vào giỏ hàng`);
 }
 

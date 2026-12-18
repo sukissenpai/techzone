@@ -1,0 +1,13 @@
+a:is(:hover, :focus-visible),
+button:not(:disabled):is(:hover, :focus-visible),
+input[type="button"]:is(:hover, :focus-visible),
+input[type="submit"]:is(:hover, :focus-visible),
+[role="button"]:is(:hover, :focus-visible),
+[role="link"]:is(:hover, :focus-visible),
+summary:is(:hover, :focus-visible) {
+  font-weight: 700;
+}
+
+#hotro .footer-grid > div:nth-child(2) > a[href="#hotro"]:hover {
+  font-weight: 400;
+}

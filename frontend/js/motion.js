@@ -27,3 +27,22 @@ prepareReveal(document);
 new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => {
   if (node instanceof Element) prepareReveal(node);
 }))).observe(document.body,{childList:true,subtree:true});
+
+document.addEventListener('techzone:cart-add', () => {
+  const badge = document.querySelector('#cartCount');
+  const button = document.activeElement?.matches('.buy-btn,.detail-add-button,.detail-buy-button')
+    ? document.activeElement
+    : null;
+  if (badge) {
+    badge.classList.remove('cart-badge-pop');
+    void badge.offsetWidth;
+    badge.classList.add('cart-badge-pop');
+    window.setTimeout(() => badge.classList.remove('cart-badge-pop'), 550);
+  }
+  if (button) {
+    button.classList.remove('cart-button-pop');
+    void button.offsetWidth;
+    button.classList.add('cart-button-pop');
+    window.setTimeout(() => button.classList.remove('cart-button-pop'), 500);
+  }
+});

@@ -1,0 +1,24 @@
+.snowfall-layer {
+  position: fixed;
+  z-index: 9999;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.snowfall-flake {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--snow-size);
+  height: var(--snow-size);
+  border-radius: 50%;
+  opacity: var(--snow-opacity);
+  background: radial-gradient(circle at 35% 30%, #fff, #d9cef3 58%, #a58bd5);
+  box-shadow: 0 0 8px #8060b466, 0 1px 2px #3f2e5d55;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowfall-flake { opacity: .4; }
+}
