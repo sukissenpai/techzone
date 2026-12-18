@@ -44,7 +44,44 @@ export async function handleAdmin(req, res, path) {
     const input = await readJson(req);
     const statuses = ['Chờ xác nhận', 'Đang xử lý', 'Đang giao', 'Đã hoàn tất', 'Đã hủy'];
     if (!statuses.includes(input.status)) throw new HttpError(400, 'VALIDATION_ERROR', 'Trạng thái đơn hàng không hợp lệ.');
+    if (input.status === 'Đã hủy' && order.paymentStatus === 'paid') {
+      throw new HttpError(409, 'REFUND_REQUIRED', 'Đơn đã thanh toán cần được hoàn tiền trước khi hủy.');
+    }
+    if (input.status === 'Đã hủy' && !order.stockReleased) {
+      for (const item of order.orderItems || []) {
+        const product = db.products.find(candidate => candidate.id === item.productId);
+        if (product) product.stock = Number(product.stock || 0) + Number(item.quantity || 0);
+      }
+      order.stockReleased = true;
+      if (order.paymentStatus === 'pending') {
+        order.paymentStatus = 'failed';
+        db.payments ||= [];
+        db.payments.push({
+          orderId: order.id,
+          provider: order.paymentMethod,
+          amount: order.total,
+          status: 'failed',
+          transactionId: '',
+          createdAt: new Date().toISOString(),
+          rawResponse: { note: 'Đơn hàng đã bị hủy' }
+        });
+      }
+    }
     order.status = input.status;
+    if (input.status === 'Đã hoàn tất' && order.paymentMethod === 'cod' && order.paymentStatus === 'unpaid') {
+      order.paymentStatus = 'paid';
+      order.paidAt = new Date().toISOString();
+      db.payments ||= [];
+      db.payments.push({
+        orderId: order.id,
+        provider: 'cod',
+        amount: order.total,
+        status: 'paid',
+        transactionId: '',
+        createdAt: order.paidAt,
+        rawResponse: { confirmedBy: 'admin', note: 'Đã hoàn tất đơn COD' }
+      });
+    }
     await writeDb(db);
     return sendSuccess(res, 200, order);
   }

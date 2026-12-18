@@ -1,63 +1,128 @@
 import { randomBytes } from 'node:crypto';
 import { readDb, writeDb } from '../utils/db.js';
 import { HttpError, sendSuccess } from '../utils/http.js';
+import { requireAuth } from '../utils/auth.js';
+import { getPaymentDetails, paymentHoldDuration } from './paymentController.js';
+
+function resolveItems(db, cart) {
+  if (!Array.isArray(cart) || !cart.length) throw new HttpError(400, 'EMPTY_CART', 'Giỏ hàng trống.');
+  if (cart.length > 50) throw new HttpError(400, 'INVALID_CART', 'Đơn hàng có quá nhiều sản phẩm.');
+  const quantitiesByProduct = new Map();
+  for (const item of cart) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      throw new HttpError(400, 'INVALID_CART', 'Thông tin sản phẩm trong giỏ không hợp lệ.');
+    }
+    const quantity = Number(item.quantity);
+    if (!Number.isSafeInteger(quantity) || quantity < 1) throw new HttpError(400, 'INVALID_QUANTITY', 'Số lượng sản phẩm không hợp lệ.');
+    const product = (db.products || []).find(productItem => productItem.id === item.productId || productItem.id === item.id);
+    if (!product) throw new HttpError(404, 'PRODUCT_NOT_FOUND', `Không tìm thấy sản phẩm: ${item.productId || item.id || ''}`);
+    const combinedQuantity = (quantitiesByProduct.get(product.id) || 0) + quantity;
+    if (!Number.isSafeInteger(combinedQuantity)) throw new HttpError(400, 'INVALID_QUANTITY', 'Số lượng sản phẩm không hợp lệ.');
+    quantitiesByProduct.set(product.id, combinedQuantity);
+  }
+
+  const resolvedItems = [];
+  let subtotal = 0;
+  for (const [productId, quantity] of quantitiesByProduct) {
+    const product = db.products.find(productItem => productItem.id === productId);
+    if (!Number.isSafeInteger(Number(product.price)) || Number(product.price) <= 0) {
+      throw new HttpError(409, 'INVALID_PRODUCT_PRICE', `Giá sản phẩm ${product.name} không hợp lệ.`);
+    }
+    if (!Number.isFinite(Number(product.stock)) || Number(product.stock) < quantity) {
+      throw new HttpError(409, 'OUT_OF_STOCK', `Sản phẩm ${product.name} không đủ tồn kho.`);
+    }
+    resolvedItems.push({ productId: product.id, name: product.name, quantity, price: Number(product.price), total: Number(product.price) * quantity });
+    subtotal += Number(product.price) * quantity;
+    if (!Number.isSafeInteger(subtotal)) throw new HttpError(400, 'INVALID_TOTAL', 'Tổng tiền đơn hàng vượt giới hạn cho phép.');
+  }
+  return { resolvedItems, subtotal };
+}
+
+export async function quoteOrder(req, res) {
+  const input = req.body;
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new HttpError(400, 'VALIDATION_ERROR', 'Thông tin giỏ hàng không hợp lệ.');
+  }
+  const shippingMethod = String(input.shippingMethod || 'standard').toLowerCase();
+  if (!['standard', 'express'].includes(shippingMethod)) throw new HttpError(400, 'INVALID_SHIPPING_METHOD', 'Phương thức giao hàng không hợp lệ.');
+  const db = await readDb();
+  const { resolvedItems, subtotal } = resolveItems(db, input.items);
+  const shippingFee = (subtotal >= 300000 ? 0 : 30000) + (shippingMethod === 'express' ? 30000 : 0);
+  const total = subtotal + shippingFee;
+  if (!Number.isSafeInteger(total)) throw new HttpError(400, 'INVALID_TOTAL', 'Tổng tiền đơn hàng vượt giới hạn cho phép.');
+  return sendSuccess(res, 200, { items: resolvedItems, subtotal, shippingFee, total });
+}
 
 export async function createOrder(req, res) {
-  const db = await readDb();
+  const { db, user } = await requireAuth(req, readDb);
   const input = req.body;
-  const recipient = input.recipient || input;
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new HttpError(400, 'VALIDATION_ERROR', 'Thông tin đơn hàng không hợp lệ.');
+  }
+  const recipient = input.recipient && typeof input.recipient === 'object' && !Array.isArray(input.recipient)
+    ? input.recipient
+    : input;
   const fullName = String(recipient.fullName || recipient.name || '').trim();
   const phone = String(recipient.phone || '').trim();
   const email = String(recipient.email || '').trim();
   const province = String(recipient.province || '').trim();
   const district = String(recipient.district || '').trim();
   const address = String(recipient.address || '').trim();
-  if (fullName.length < 2 || phone.length < 9 || !province || !district || !address) {
+  if (fullName.length < 2 || !/^[0-9+ ()-]{9,16}$/.test(phone) || phone.replace(/\D/g, '').length < 9 || !province || !district || !address) {
     throw new HttpError(400, 'VALIDATION_ERROR', 'Vui lòng nhập đầy đủ thông tin người nhận.');
   }
   const cart = Array.isArray(input.items) ? input.items : Array.isArray(input.cart) ? input.cart : [];
-  if (!cart.length) throw new HttpError(400, 'EMPTY_CART', 'Giỏ hàng trống.');
   const paymentMethod = String(input.paymentMethod || input.payment || 'cod').toLowerCase();
-  if (!['cod', 'bank'].includes(paymentMethod)) throw new HttpError(400, 'INVALID_PAYMENT_METHOD', 'Phương thức thanh toán không hợp lệ.');
+  if (!['cod', 'bank', 'vnpay'].includes(paymentMethod)) throw new HttpError(400, 'INVALID_PAYMENT_METHOD', 'Phương thức thanh toán không hợp lệ.');
   const shippingMethod = String(input.shippingMethod || input.shipping || 'standard').toLowerCase();
   if (!['standard', 'express'].includes(shippingMethod)) throw new HttpError(400, 'INVALID_SHIPPING_METHOD', 'Phương thức giao hàng không hợp lệ.');
 
-  const resolvedItems = [];
-  let subtotal = 0;
-  for (const item of cart) {
-    const quantity = Number(item.quantity);
-    if (!Number.isInteger(quantity) || quantity < 1) throw new HttpError(400, 'INVALID_QUANTITY', 'Số lượng sản phẩm không hợp lệ.');
-    const product = db.products.find(productItem =>
-      productItem.id === item.productId || productItem.id === item.id || productItem.name === item.name
-    );
-    if (!product) throw new HttpError(404, 'PRODUCT_NOT_FOUND', `Không tìm thấy sản phẩm: ${item.name || item.productId || ''}`);
-    if (product.stock < quantity) throw new HttpError(409, 'OUT_OF_STOCK', `Sản phẩm ${product.name} không đủ tồn kho.`);
-    resolvedItems.push({ productId: product.id, name: product.name, quantity, price: product.price, total: product.price * quantity });
-    subtotal += product.price * quantity;
-  }
-  for (const item of resolvedItems) {
-    const product = db.products.find(productItem => productItem.id === item.productId);
-    product.stock -= item.quantity;
-  }
+  const { resolvedItems, subtotal } = resolveItems(db, cart);
   const shippingFee = (subtotal >= 300000 ? 0 : 30000) + (shippingMethod === 'express' ? 30000 : 0);
-  const orderCode = `TZ-${Date.now().toString().slice(-8)}-${randomBytes(2).toString('hex').toUpperCase()}`;
+  const orderCode = `TZ-${Date.now().toString().slice(-8)}-${randomBytes(6).toString('hex').toUpperCase()}`;
+  const total = subtotal + shippingFee;
+  if (!Number.isSafeInteger(total) || (paymentMethod !== 'cod' && total > Math.floor(Number.MAX_SAFE_INTEGER / 100))) {
+    throw new HttpError(400, 'INVALID_TOTAL', 'Tổng tiền đơn hàng vượt giới hạn cho phép.');
+  }
+  const isCod = paymentMethod === 'cod';
   const order = {
     id: orderCode,
     code: orderCode,
     customer: fullName,
     items: resolvedItems.map(item => `${item.name} x${item.quantity}`).join(', '),
     orderItems: resolvedItems,
-    total: subtotal + shippingFee,
+    total,
     subtotal,
     shippingFee,
     shippingMethod,
     paymentMethod,
+    paymentStatus: isCod ? 'unpaid' : 'pending',
     status: 'Chờ xác nhận',
     date: new Date().toISOString(),
+    customerUserId: user?.id || null,
+    paymentExpiresAt: isCod ? null : new Date(Date.now() + paymentHoldDuration).toISOString(),
+    stockReleased: false,
     recipient: { fullName, phone, email, province, district, address, note: String(recipient.note || '').trim() }
   };
+  const paymentDetails = getPaymentDetails(order, req.socket.remoteAddress?.replace(/^::ffff:/, '') || '127.0.0.1');
+  for (const item of resolvedItems) {
+    const product = db.products.find(productItem => productItem.id === item.productId);
+    product.stock = Number(product.stock) - item.quantity;
+  }
   db.orders ||= [];
   db.orders.unshift(order);
+  if (!isCod) {
+    db.payments ||= [];
+    db.payments.push({
+      orderId: order.id,
+      provider: paymentMethod,
+      amount: order.total,
+      status: 'pending',
+      transactionId: '',
+      createdAt: order.date,
+      rawResponse: {}
+    });
+  }
   db.customers ||= [];
   let customer = db.customers.find(item => item.phone === phone || (email && item.email === email));
   if (!customer) {
@@ -68,9 +133,8 @@ export async function createOrder(req, res) {
   }
   if (!db.customers.includes(customer)) db.customers.unshift(customer);
   db.summary ||= {};
-  db.summary.todayRevenue = (db.summary.todayRevenue || 0) + order.total;
   db.summary.ordersToday = (db.summary.ordersToday || 0) + 1;
   db.summary.averageOrder = db.summary.todayRevenue / db.summary.ordersToday;
   await writeDb(db);
-  sendSuccess(res, 201, order);
+  sendSuccess(res, 201, { ...order, ...paymentDetails });
 }

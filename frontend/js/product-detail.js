@@ -1,5 +1,5 @@
 import { categories, money, productCard, products } from './catalog.js';
-import { getCart, setCartQuantity, toast } from './cart.js';
+import { addToCart } from './cart.js';
 
 const root = document.querySelector('#productDetailRoot');
 const params = new URLSearchParams(location.search);
@@ -76,13 +76,12 @@ function render(){
   root.querySelector('#quantityInput').addEventListener('change',event=>{event.target.value=Math.max(1,Math.min(99,Number(event.target.value)||1))});
   root.addEventListener('click',event=>{
     const relatedBuy=event.target.closest('.buy-btn');
-    if(relatedBuy){setCartQuantity(relatedBuy.dataset.product,(getCart()[relatedBuy.dataset.product]||0)+1);toast(`Đã thêm ${relatedBuy.dataset.product} vào giỏ hàng`);return}
+    if(relatedBuy){addToCart(relatedBuy.dataset.product);return}
     const action=event.target.closest('[data-detail-action]')?.dataset.detailAction;
     if(!action)return;
     const quantity=Number(root.querySelector('#quantityInput').value)||1;
-    setCartQuantity(product.name,(getCart()[product.name]||0)+quantity);
-    toast(`Đã thêm ${quantity} sản phẩm vào giỏ hàng`);
-    if(action==='buy')location.href='cart.html';
+    const added=addToCart(product.name,quantity,action==='buy'?'checkout':'cart');
+    if(added&&action==='buy')location.href='checkout.html';
   });
 }
 
