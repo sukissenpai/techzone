@@ -1,4 +1,5 @@
-import { getCartItems, money, removeFromCart, toast, updateCartBadge } from './cart.js';
+import { getCartItems, removeFromCart, toast, updateCartBadge } from './cart.js';
+import { money } from './catalog.js';
 
 const root=document.querySelector('#checkoutRoot');
 const stepper=document.querySelector('#checkoutSteps');
@@ -43,7 +44,7 @@ function render(){
       </div></section>
     </div>
 
-    <aside class="checkout-summary"><h2>Đơn hàng của bạn <span>(${items.length} mặt hàng)</span></h2><div class="checkout-items">${items.map(({product,quantity})=>`<article class="checkout-item"><span class="checkout-item-art">${product.emoji}</span><span class="checkout-item-copy"><b>${product.name}</b><small>Số lượng: ${quantity}</small></span><span class="checkout-item-price">${money(product.price*quantity)}</span></article>`).join('')}</div><hr class="checkout-summary-divider" /><div class="checkout-total-row"><span>Tạm tính</span><b>${money(subtotal)}</b></div><div class="checkout-total-row shipping"><span>Phí giao hàng</span><b id="shippingFeeLabel">${shippingFee()===0?'Miễn phí':money(shippingFee())}</b></div><div class="checkout-grand-total"><span>Tổng thanh toán</span><strong id="checkoutTotal">${money(subtotal+shippingFee())}</strong></div><small class="checkout-small-note">Giá sản phẩm và phí giao trong bản mẫu cần được xác nhận trước khi kinh doanh.</small>
+    <aside class="checkout-summary"><h2>Đơn hàng của bạn <span>(${items.length} mặt hàng)</span></h2><div class="checkout-items">${items.map(({product,quantity})=>`<article class="checkout-item"><span class="checkout-item-art">${product.emoji}</span><span class="checkout-item-copy"><b>${product.name}</b><small>Số lượng: ${quantity}</small></span><span class="checkout-item-price">${money(product.price*quantity)}</span></article>`).join('')}</div><hr class="checkout-summary-divider" /><div class="checkout-total-row"><span>Tạm tính</span><b>${money(subtotal)}</b></div><div class="checkout-total-row shipping"><span>Phí giao hàng</span><b id="shippingFeeLabel">${shippingFee()===0?'Miễn phí':money(shippingFee())}</b></div><div class="checkout-grand-total"><span>Tổng thanh toán</span><strong id="checkoutTotal">${money(subtotal+shippingFee())}</strong></div><small class="checkout-small-note">Đơn hàng sẽ được xác nhận theo giá và tồn kho hiện tại trên hệ thống.</small>
       <label class="checkout-terms"><input type="checkbox" name="terms" required /><span>Tôi đồng ý với <a href="returns.html">chính sách mua hàng và đổi trả</a> của TechZone.</span></label>
       <button class="checkout-submit" type="submit">Xác nhận đặt hàng <span>→</span></button><div class="checkout-secure">♧ Thông tin chỉ dùng cho bước xác nhận demo</div>
     </aside>
@@ -73,7 +74,7 @@ async function submitOrder(event){
     return;
   }
   try {
-    const response=await fetch('http://127.0.0.1:3000/api/orders',{
+    const response=await fetch('/api/orders',{
       method:'POST',
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({

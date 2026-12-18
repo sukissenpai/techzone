@@ -1,0 +1,254 @@
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { once } from 'node:events';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createServer } from 'node:net';
+import test, { after, before } from 'node:test';
+
+const backendDirectory = fileURLToPath(new URL('../', import.meta.url));
+const token = 'integration-test-admin-token';
+let baseUrl;
+let databaseDirectory;
+let databasePath;
+let serverProcess;
+let serverOutput = '';
+
+async function unusedPort() {
+  const server = createServer();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  await new Promise(resolve => server.close(resolve));
+  return port;
+}
+
+async function request(path, { method = 'GET', body, authenticated = true, authToken = token } = {}) {
+  const response = await fetch(`${baseUrl}${path}`, {
+    method,
+    headers: {
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      ...(authenticated ? { Authorization: `Bearer ${authToken}` } : {})
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) })
+  });
+  return { response, result: await response.json() };
+}
+
+before(async () => {
+  databaseDirectory = await mkdtemp(join(tmpdir(), 'techzone-product-api-'));
+  databasePath = join(databaseDirectory, 'db.json');
+  await writeFile(databasePath, JSON.stringify({
+    summary: {},
+    products: [],
+    orders: [],
+    customers: [],
+    categories: [],
+    promotions: [],
+    settings: {},
+    users: [{ id: 'admin-test', role: 'admin' }],
+    sessions: [{ token, userId: 'admin-test', expiresAt: Date.now() + 60_000 }]
+  }));
+  const port = await unusedPort();
+  baseUrl = `http://127.0.0.1:${port}`;
+  serverProcess = spawn(process.execPath, ['server.js'], {
+    cwd: backendDirectory,
+    env: { ...process.env, NODE_ENV: 'test', DATABASE_URL: '', PORT: String(port), TECHZONE_DB_PATH: databasePath },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  serverProcess.stdout.on('data', chunk => { serverOutput += chunk; });
+  serverProcess.stderr.on('data', chunk => { serverOutput += chunk; });
+
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
+    if (serverProcess.exitCode !== null) throw new Error(`Test API exited early: ${serverOutput}`);
+    try {
+      if ((await fetch(`${baseUrl}/api/health`)).ok) return;
+    } catch {}
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  throw new Error(`Test API did not start: ${serverOutput}`);
+});
+
+after(async () => {
+  if (serverProcess && serverProcess.exitCode === null) {
+    serverProcess.kill();
+    await once(serverProcess, 'exit');
+  }
+  if (databaseDirectory) await rm(databaseDirectory, { recursive: true, force: true });
+});
+
+test('a registered staff member can be granted shared admin access', async () => {
+  const email = 'admin-two@example.test';
+  const registered = await request('/api/auth/register', {
+    method: 'POST',
+    authenticated: false,
+    body: { name: 'Quản trị viên hai', email, phone: '0909876543', password: 'Password@123' }
+  });
+  assert.equal(registered.response.status, 201);
+
+  const promotion = spawnSync(process.execPath, ['scripts/promote-admin.js', email], {
+    cwd: backendDirectory,
+    env: { ...process.env, NODE_ENV: 'test', DATABASE_URL: '', TECHZONE_DB_PATH: databasePath },
+    encoding: 'utf8'
+  });
+  assert.equal(promotion.status, 0, promotion.stderr);
+
+  const login = await request('/api/auth/login', {
+    method: 'POST',
+    authenticated: false,
+    body: { email, password: 'Password@123' }
+  });
+  assert.equal(login.response.status, 200);
+  assert.equal(login.result.data.user.role, 'admin');
+  const adminProducts = await request('/api/admin/products', { authToken: login.result.data.token });
+  assert.equal(adminProducts.response.status, 200);
+});
+
+test('product edits and order lifecycle preserve inventory across cancellation and concurrent checkout', async () => {
+  const created = await request('/api/admin/products', {
+    method: 'POST',
+    body: { name: 'Sản phẩm kiểm thử API', category: 'Laptop', price: 25000000, stock: 5, status: 'active' }
+  });
+  assert.equal(created.response.status, 201);
+  const product = created.result.data;
+  assert.equal(product.stock, 5);
+  assert.equal(product.status, 'active');
+
+  for (const invalidProduct of [
+    { name: 'Giá sai', category: 'Laptop', price: 0, stock: 1 },
+    { name: 'Kho sai', category: 'Laptop', price: 1000, stock: 1.5 }
+  ]) {
+    const invalid = await request('/api/admin/products', { method: 'POST', body: invalidProduct });
+    assert.equal(invalid.response.status, 400);
+    assert.equal(invalid.result.error.code, 'VALIDATION_ERROR');
+  }
+
+  const listed = await request('/api/products?search=ki%E1%BB%83m%20th%E1%BB%AD%20api');
+  assert.equal(listed.result.data.items.some(item => item.id === product.id), true);
+
+  const edited = await request(`/api/admin/products/${encodeURIComponent(product.id)}`, {
+    method: 'PATCH',
+    body: { name: 'Sản phẩm API đã sửa', category: 'PC, màn hình', price: 27000000, stock: 5, status: 'active' }
+  });
+  assert.equal(edited.response.status, 200);
+  assert.equal(edited.result.data.name, 'Sản phẩm API đã sửa');
+  assert.equal(edited.result.data.price, 27000000);
+  assert.equal(edited.result.data.category, 'PC, màn hình');
+
+  const stockUpdate = await request(`/api/admin/products/${encodeURIComponent(product.id)}/stock`, {
+    method: 'PATCH',
+    body: { stock: 4 }
+  });
+  assert.equal(stockUpdate.response.status, 200);
+  assert.equal(stockUpdate.result.data.stock, 4);
+  assert.notEqual(stockUpdate.result.data.updatedAt, edited.result.data.updatedAt);
+
+  const staleEdit = await request(`/api/admin/products/${encodeURIComponent(product.id)}`, {
+    method: 'PATCH',
+    body: { price: 28000000, updatedAt: edited.result.data.updatedAt }
+  });
+  assert.equal(staleEdit.response.status, 409);
+  assert.equal(staleEdit.result.error.code, 'PRODUCT_MODIFIED');
+
+  const invalidStock = await request(`/api/admin/products/${encodeURIComponent(product.id)}/stock`, {
+    method: 'PATCH',
+    body: { stock: -1 }
+  });
+  assert.equal(invalidStock.response.status, 400);
+  assert.equal(invalidStock.result.error.code, 'VALIDATION_ERROR');
+
+  const recipient = { fullName: 'Khách kiểm thử', phone: '0901234567', province: 'Hà Nội', district: 'Ba Đình', address: '1 phố mẫu' };
+  const rejectedOrder = await request('/api/orders', {
+    method: 'POST',
+    authenticated: false,
+    body: { recipient, items: [{ productId: product.id, quantity: 2 }, { productId: product.id, quantity: 3 }] }
+  });
+  assert.equal(rejectedOrder.response.status, 409);
+
+  const order = await request('/api/orders', {
+    method: 'POST',
+    authenticated: false,
+    body: { recipient, items: [{ productId: product.id, quantity: 2 }] }
+  });
+  assert.equal(order.response.status, 201);
+  assert.equal(order.result.data.orderItems[0].quantity, 2);
+
+  const adminProducts = await request('/api/admin/products');
+  assert.equal(adminProducts.result.data.find(item => item.id === product.id).stock, 2);
+
+  const processing = await request(`/api/admin/orders/${encodeURIComponent(order.result.data.id)}`, {
+    method: 'PATCH',
+    body: { status: 'Đang xử lý' }
+  });
+  assert.equal(processing.response.status, 200);
+
+  const cancelled = await request(`/api/admin/orders/${encodeURIComponent(order.result.data.id)}`, {
+    method: 'PATCH',
+    body: { status: 'Đã hủy' }
+  });
+  assert.equal(cancelled.response.status, 200);
+  assert.equal(cancelled.result.data.status, 'Đã hủy');
+
+  const customerLookup = await request(`/api/orders/lookup?code=${encodeURIComponent(order.result.data.id)}&phone=${encodeURIComponent(recipient.phone)}`, { authenticated: false });
+  assert.equal(customerLookup.response.status, 200);
+  assert.equal(customerLookup.result.data.status, 'Đã hủy');
+
+  const afterCancellation = await request('/api/admin/products');
+  assert.equal(afterCancellation.result.data.find(item => item.id === product.id).stock, 4);
+
+  const repeatedCancellation = await request(`/api/admin/orders/${encodeURIComponent(order.result.data.id)}`, {
+    method: 'PATCH',
+    body: { status: 'Đã hủy' }
+  });
+  assert.equal(repeatedCancellation.response.status, 200);
+  const afterRepeatedCancellation = await request('/api/admin/products');
+  assert.equal(afterRepeatedCancellation.result.data.find(item => item.id === product.id).stock, 4);
+
+  const invalidTransition = await request(`/api/admin/orders/${encodeURIComponent(order.result.data.id)}`, {
+    method: 'PATCH',
+    body: { status: 'Đang xử lý' }
+  });
+  assert.equal(invalidTransition.response.status, 409);
+  assert.equal(invalidTransition.result.error.code, 'INVALID_ORDER_TRANSITION');
+
+  const concurrentOrders = await Promise.all([1, 2].map(() => request('/api/orders', {
+    method: 'POST',
+    authenticated: false,
+    body: { recipient, items: [{ productId: product.id, quantity: 3 }] }
+  })));
+  assert.deepEqual(concurrentOrders.map(item => item.response.status).sort(), [201, 409]);
+  const afterConcurrentOrders = await request('/api/admin/products');
+  assert.equal(afterConcurrentOrders.result.data.find(item => item.id === product.id).stock, 1);
+
+  const shippedOrder = await request('/api/orders', {
+    method: 'POST',
+    authenticated: false,
+    body: { recipient, items: [{ productId: product.id, quantity: 1 }] }
+  });
+  assert.equal(shippedOrder.response.status, 201);
+  for (const status of ['Đang xử lý', 'Đang giao']) {
+    const updated = await request(`/api/admin/orders/${encodeURIComponent(shippedOrder.result.data.id)}`, {
+      method: 'PATCH',
+      body: { status }
+    });
+    assert.equal(updated.response.status, 200);
+  }
+  const shippedCancellation = await request(`/api/admin/orders/${encodeURIComponent(shippedOrder.result.data.id)}`, {
+    method: 'PATCH',
+    body: { status: 'Đã hủy' }
+  });
+  assert.equal(shippedCancellation.response.status, 409);
+  assert.equal(shippedCancellation.result.error.code, 'INVALID_ORDER_TRANSITION');
+  const afterShippedCancellation = await request('/api/admin/products');
+  assert.equal(afterShippedCancellation.result.data.find(item => item.id === product.id).stock, 0);
+
+  const disabled = await request(`/api/admin/products/${encodeURIComponent(product.id)}`, {
+    method: 'PATCH',
+    body: { status: 'inactive' }
+  });
+  assert.equal(disabled.result.data.status, 'inactive');
+  const hidden = await request(`/api/products/${encodeURIComponent(product.id)}`, { authenticated: false });
+  assert.equal(hidden.response.status, 404);
+});

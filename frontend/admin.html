@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/admin.css" />
+  <link rel="stylesheet" href="css/admin-product-actions.css" />
   <script>if(sessionStorage.getItem('techzone-admin-session')!=='1')location.replace('auth.html?next=admin');</script>
 </head>
 <body class="admin-body">
@@ -53,9 +54,16 @@
       <div class="modal-head"><div><span class="page-eyebrow">KHO SẢN PHẨM</span><h2>Thêm sản phẩm mới</h2></div><button type="button" class="modal-close" data-close-modal aria-label="Đóng">×</button></div>
       <label>Tên sản phẩm<input name="name" required placeholder="Nhập tên sản phẩm" /></label>
       <div class="form-row"><label>Danh mục<select name="category"><option>Điện thoại, Tablet</option><option>Laptop</option><option>Âm thanh, tai nghe</option><option>Đồng hồ, camera</option><option>Phụ kiện</option><option>PC, màn hình</option><option>Tivi, điện máy</option></select></label><label>Giá bán (₫)<input name="price" type="number" min="1" required placeholder="19990000" /></label></div>
-      <div class="form-row"><label>Tồn kho<input name="stock" type="number" min="0" value="10" required /></label><label>Biểu tượng<input name="emoji" maxlength="4" value="📱" /></label></div>
+      <div class="form-row"><label>Tồn kho<input name="stock" type="number" min="0" step="1" value="10" required /></label><label>Trạng thái<select name="status"><option value="active">Đang kinh doanh</option><option value="inactive">Ngừng kinh doanh</option></select></label></div>
+      <label>Biểu tượng<input name="emoji" maxlength="4" value="📱" /></label>
       <div class="modal-actions"><button type="button" class="button-quiet" data-close-modal>Hủy</button><button class="button-primary">Lưu sản phẩm</button></div>
     </form>
+  </div>
+  <div class="admin-modal-wrap" id="orderModal" hidden>
+    <section class="admin-modal order-detail-modal" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle">
+      <div class="modal-head"><div><span class="page-eyebrow">CHI TIẾT BÁN HÀNG</span><h2 id="orderModalTitle">Chi tiết đơn hàng</h2></div><button type="button" class="modal-close" id="orderModalClose" aria-label="Đóng">×</button></div>
+      <div id="orderModalContent"></div>
+    </section>
   </div>
   <script type="module" src="js/admin.js"></script>
 </body>

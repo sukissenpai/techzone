@@ -1,0 +1,18 @@
+.admin-table .row-action {
+  width: auto;
+  min-width: 48px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--ad-blue);
+  border-radius: 4px;
+  background: var(--ad-blue);
+  color: #fff;
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.admin-table .row-action:hover {
+  border-color: var(--ad-blue-dark);
+  background: var(--ad-blue-dark);
+  color: #fff;
+}

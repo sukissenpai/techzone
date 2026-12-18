@@ -53,9 +53,42 @@ for (const product of products) {
   if (promotionModels.includes(product.name)) { product.categories.push('Khuyến mãi'); product.badge='Khuyến mãi'; }
 }
 
+export let catalogError = null;
+if (typeof window !== 'undefined') {
+  try {
+    const items = [];
+    let page = 1;
+    let totalPages = 1;
+    do {
+      const response = await fetch(`/api/products?page=${page}&limit=100`, { signal: AbortSignal.timeout(5000) });
+      const result = await response.json();
+      if (!response.ok || !Array.isArray(result.data?.items)) {
+        throw new Error(result.error?.message || 'Không thể tải danh sách sản phẩm.');
+      }
+      items.push(...result.data.items);
+      totalPages = result.data.pagination.totalPages;
+      page += 1;
+    } while (page <= totalPages);
+    products.splice(0, products.length, ...items);
+    const categoryNames = new Set(categories.map(category => category.name));
+    for (const product of products) {
+      for (const name of [product.category, ...(product.categories || [])]) {
+        if (name && !categoryNames.has(name)) {
+          categories.push({ name, icon: '▣' });
+          categoryNames.add(name);
+        }
+      }
+    }
+  } catch (error) {
+    products.length = 0;
+    catalogError = error;
+  }
+}
+
 export const money = value => new Intl.NumberFormat('vi-VN').format(value) + 'đ';
 
 export function productCard(product, index=0) {
+  const outOfStock = Number.isFinite(Number(product.stock)) && Number(product.stock) <= 0;
   return `<article class="product-card" data-type="${product.type}">
     <div class="product-visual" style="background:linear-gradient(145deg,#fff,${product.color})"><a class="product-detail-link" href="product-detail.html?id=${encodeURIComponent(product.id)}" aria-label="Xem chi tiết ${product.name}"><span class="emoji-product">${product.emoji}</span></a><span class="badge">${product.badge}</span><button class="wish-toggle" type="button" data-wishlist="${product.id}" aria-label="Thêm ${product.name} vào yêu thích" aria-pressed="false">♡</button></div>
     <a class="product-name product-title-link" href="product-detail.html?id=${encodeURIComponent(product.id)}">${product.name}</a>
@@ -63,11 +96,19 @@ export function productCard(product, index=0) {
     <div class="product-rating-stars" aria-label="Chưa có đánh giá">☆☆☆☆☆</div>
     <div class="price-line"><span class="price">${money(product.price)}</span></div>
     <div><span class="old-price">${money(product.old)}</span> <span class="discount">${product.off}</span></div>
-    <div class="product-card-actions"><button class="compare-toggle" type="button" data-compare="${product.id}" aria-pressed="false">⇄ So sánh</button><button class="buy-btn" data-product="${product.name}">Thêm vào giỏ hàng</button></div>
+    <div class="product-card-actions"><button class="compare-toggle" type="button" data-compare="${product.id}" aria-pressed="false">⇄ So sánh</button><button class="buy-btn" data-product="${product.name}" ${outOfStock?'disabled':''}>${outOfStock?'Hết hàng':'Thêm vào giỏ hàng'}</button></div>
   </article>`;
 }
 
 export function renderProducts(filter = 'Tất cả', query = '') {
+  if (catalogError) {
+    const message = '<p class="empty-state">Không tải được sản phẩm từ cửa hàng. Vui lòng kiểm tra kết nối API rồi tải lại trang.</p>';
+    const deals = document.querySelector('#dealProducts');
+    const best = document.querySelector('#bestProducts');
+    if (deals) deals.innerHTML = message;
+    if (best) best.innerHTML = message;
+    return;
+  }
   const filtered = products.filter(product => (filter === 'Tất cả' || product.type === filter) &&
     (!query || `${product.name} ${product.category} ${product.type} ${product.desc}`.toLocaleLowerCase('vi').includes(query.toLocaleLowerCase('vi'))));
   const featured = filter === 'Tất cả' && !query

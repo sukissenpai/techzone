@@ -10,9 +10,9 @@ export async function listProducts(req, res) {
   const maxPrice = Number(url.searchParams.get('maxPrice') || url.searchParams.get('max') || Infinity);
   const query = (url.searchParams.get('search') || url.searchParams.get('q') || '').trim().toLowerCase();
   const sort = url.searchParams.get('sort');
-  let items = [...db.products];
+  let items = db.products.filter(item => item.status !== 'inactive');
   if (category && category !== 'Tất cả') items = items.filter(item => item.category === category || (item.categories || []).includes(category));
-  if (brand) items = items.filter(item => String(item.brand || '').toLowerCase() === brand.toLower());
+  if (brand) items = items.filter(item => String(item.brand || '').toLowerCase() === brand.toLowerCase());
   if (Number.isFinite(minPrice) && minPrice > 0) items = items.filter(item => item.price >= minPrice);
   if (Number.isFinite(maxPrice)) items = items.filter(item => item.price <= maxPrice);
   if (query) items = items.filter(item => `${item.name} ${item.category} ${item.type} ${item.desc}`.toLowerCase().includes(query));
@@ -30,7 +30,7 @@ export async function listProducts(req, res) {
 
 export async function getProduct(req, res, id) {
   const db = await readDb();
-  const product = db.products.find(item => item.id === decodeURIComponent(id));
+  const product = db.products.find(item => item.id === decodeURIComponent(id) && item.status !== 'inactive');
   if (!product) throw new HttpError(404, 'PRODUCT_NOT_FOUND', 'Không tìm thấy sản phẩm.');
   sendSuccess(res, 200, product);
 }
