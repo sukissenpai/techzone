@@ -43,6 +43,16 @@ Lệnh nhập mặc định không ghi đè database đã có dữ liệu. Chỉ
 
 Backend dùng bảng PostgreSQL `techzone_app_state` để giữ cấu trúc dữ liệu hiện có trong một JSONB document. Mọi thay đổi được thực hiện trong transaction có khóa hàng, tránh hai admin hoặc đơn hàng ghi đè tồn kho của nhau. Nếu hai admin cùng sửa một sản phẩm, admin lưu sau sẽ nhận lỗi xung đột và cần tải lại dữ liệu. Trang quản trị tự làm mới dữ liệu sản phẩm và đơn hàng mỗi 15 giây.
 
+## Triển khai lên Render với Neon
+
+Repository có sẵn `render.yaml` để triển khai thành một Node Web Service. Service này phục vụ cả frontend và API cùng origin; không tạo Static Site riêng. Vì filesystem của web service không phải nơi lưu dữ liệu lâu dài, production bắt buộc dùng PostgreSQL qua `DATABASE_URL`. Backend sẽ từ chối khởi động nếu thiếu biến này.
+
+1. Tạo PostgreSQL database trên Neon và chuẩn bị dữ liệu ban đầu bằng một trong hai cách: nhập dữ liệu hiện có (`npm run db:import`) hoặc tạo dữ liệu mẫu (`npm run seed`). Chạy lệnh một lần từ `backend` trước khi mở website cho người dùng.
+2. Tạo Blueprint trên Render từ repository. Khi được hỏi `DATABASE_URL`, nhập connection string Neon dạng pooled (hostname thường có `-pooler`) để backend dùng cho traffic của ứng dụng.
+3. Giữ `NODE_ENV=production` như khai báo trong Blueprint. Kiểm tra dịch vụ tại `/api/health` sau deploy.
+
+Không commit connection string vào repository hoặc frontend. Nếu nhập/migrate dữ liệu bằng công cụ cần kết nối trực tiếp, dùng connection string direct của Neon cho thao tác đó; không thay connection string pooled của ứng dụng trên Render. Mỗi môi trường Render phải trỏ tới đúng database/branch cần dùng. Khi các máy truy cập cùng website, chúng dùng chung API và database đó; token đăng nhập vẫn nằm riêng trong trình duyệt của từng máy.
+
 Để cấp quyền cho một thành viên khác, họ đăng ký tài khoản trước; sau đó chạy lệnh dưới đây với cùng cấu hình `DATABASE_URL` của backend:
 
 ```powershell
