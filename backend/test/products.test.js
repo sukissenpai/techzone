@@ -370,3 +370,54 @@ test('admin can manage categories and promotions with validation and product-ref
   assert.equal(deletedPromotion.response.status, 200);
   assert.equal((await request('/api/admin/promotions')).result.data.some(item => item.id === promotion.id), false);
 });
+
+test('customer purchase stats count completed COD sales and exclude refunded orders', async () => {
+  const productResponse = await request('/api/admin/products', {
+    method: 'POST',
+    body: { name: 'Sản phẩm thống kê khách hàng', category: 'Laptop', price: 250000, stock: 3, status: 'active' }
+  });
+  assert.equal(productResponse.response.status, 201);
+
+  const recipient = {
+    fullName: 'Khách thống kê',
+    phone: '0905551234',
+    email: 'customer-stats@example.test',
+    province: 'Hà Nội',
+    district: 'Ba Đình',
+    address: '1 phố mẫu'
+  };
+  const createdOrder = await request('/api/orders', {
+    method: 'POST',
+    authToken: customerToken,
+    body: {
+      recipient,
+      items: [{ productId: productResponse.result.data.id, quantity: 1 }],
+      paymentMethod: 'cod'
+    }
+  });
+  assert.equal(createdOrder.response.status, 201);
+
+  let customer = (await request('/api/admin/customers')).result.data.find(item => item.phone === recipient.phone);
+  assert.equal(customer.orders, 0);
+  assert.equal(customer.spent, 0);
+
+  for (const status of ['Đang xử lý', 'Đang giao', 'Đã hoàn tất']) {
+    const updated = await request(`/api/admin/orders/${encodeURIComponent(createdOrder.result.data.id)}`, {
+      method: 'PATCH',
+      body: { status }
+    });
+    assert.equal(updated.response.status, 200);
+  }
+  customer = (await request('/api/admin/bootstrap')).result.data.customers.find(item => item.phone === recipient.phone);
+  assert.equal(customer.orders, 1);
+  assert.equal(customer.spent, createdOrder.result.data.total);
+
+  const refund = await request(`/api/payments/${encodeURIComponent(createdOrder.result.data.id)}/refund`, {
+    method: 'POST',
+    body: { transactionId: 'REFUND-TEST-1', note: 'Hoàn tiền kiểm thử' }
+  });
+  assert.equal(refund.response.status, 200);
+  customer = (await request('/api/admin/customers')).result.data.find(item => item.phone === recipient.phone);
+  assert.equal(customer.orders, 0);
+  assert.equal(customer.spent, 0);
+});

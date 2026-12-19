@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readDb, updateDb } from '../utils/db.js';
 import { requireAdmin } from '../utils/auth.js';
 import { HttpError, readJson, sendSuccess } from '../utils/http.js';
+import { refreshCustomerPurchaseStats } from '../utils/customerStats.js';
 
 function categoryInput(input, existing) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
@@ -88,13 +89,17 @@ export async function handleAdmin(req, res, path) {
   const { db } = await requireAdmin(req, readDb);
 
   if (path === '/api/admin/bootstrap' && req.method === 'GET') {
+    refreshCustomerPurchaseStats(db);
     const { users, sessions, ...adminData } = db;
     return sendSuccess(res, 200, adminData);
   }
   if (path === '/api/admin/summary' && req.method === 'GET') return sendSuccess(res, 200, db.summary);
   if (path === '/api/admin/products' && req.method === 'GET') return sendSuccess(res, 200, db.products);
   if (path === '/api/admin/orders' && req.method === 'GET') return sendSuccess(res, 200, db.orders);
-  if (path === '/api/admin/customers' && req.method === 'GET') return sendSuccess(res, 200, db.customers);
+  if (path === '/api/admin/customers' && req.method === 'GET') {
+    refreshCustomerPurchaseStats(db);
+    return sendSuccess(res, 200, db.customers || []);
+  }
   if (path === '/api/admin/categories' && req.method === 'GET') return sendSuccess(res, 200, db.categories || []);
   if (path === '/api/admin/promotions' && req.method === 'GET') return sendSuccess(res, 200, db.promotions || []);
   if (path === '/api/admin/settings' && req.method === 'GET') return sendSuccess(res, 200, db.settings);
@@ -344,6 +349,7 @@ export async function handleAdmin(req, res, path) {
           rawResponse: { confirmedBy: 'admin', note: 'Đã hoàn tất đơn COD' }
         });
       }
+      refreshCustomerPurchaseStats(current);
       return existing;
     });
     return sendSuccess(res, 200, order);

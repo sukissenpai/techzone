@@ -3,6 +3,7 @@ import { readDb, updateDb } from '../utils/db.js';
 import { HttpError, sendSuccess } from '../utils/http.js';
 import { requireAuth } from '../utils/auth.js';
 import { isBankTransferConfigured, isVnpayConfigured } from '../utils/payments.js';
+import { refreshCustomerPurchaseStats } from '../utils/customerStats.js';
 import { getPaymentDetails, paymentHoldDuration } from './paymentController.js';
 
 function resolveItems(db, cart) {
@@ -198,16 +199,14 @@ export async function createOrder(req, res) {
         name: fullName,
         email,
         phone,
-        orders: 1,
-        spent: order.total,
+        orders: 0,
+        spent: 0,
         joined: new Date().toLocaleDateString('vi-VN'),
         initials: Array.from(fullName)[0] || 'K'
       };
-    } else {
-      customer.orders += 1;
-      customer.spent += order.total;
     }
     if (!db.customers.includes(customer)) db.customers.unshift(customer);
+    refreshCustomerPurchaseStats(db);
 
     db.summary ||= {};
     db.summary.todayRevenue = (db.summary.todayRevenue || 0) + order.total;
