@@ -147,7 +147,7 @@ function orderDetails(order){
     :paymentStatus==='paid'
       ?`<form class="payment-action-form" data-payment-action="refund" data-order-id="${esc(order.id)}"><small>Chỉ ghi nhận hoàn tiền sau khi đã thực hiện hoàn tiền qua ngân hàng/cổng thanh toán.</small><label>Mã giao dịch hoàn tiền<input name="transactionId" maxlength="100" required /></label><label>Lý do / ghi chú<input name="note" maxlength="500" required /></label><button class="button-secondary" type="submit">Ghi nhận đã hoàn tiền</button></form>`
       :'';
-  return `<div class="order-detail-grid"><section><h3>Thông tin người nhận</h3><p><b>${esc(recipient.fullName||order.customer||'—')}</b></p><p>${esc(recipient.phone||'—')}</p><p>${esc(recipient.email||'')}</p><p>${esc([recipient.address,recipient.district,recipient.province].filter(Boolean).join(', ')||'—')}</p>${recipient.note?`<p>Ghi chú: ${esc(recipient.note)}</p>`:''}</section><section><h3>Thông tin đơn hàng</h3><p>Trạng thái: ${statusPill(order.status)}</p><p>Thời gian: ${esc(order.date||'—')}</p><p>Giao hàng: ${esc(shipping[order.shippingMethod]||order.shippingMethod||'—')}</p></section></div><section class="order-detail-products payment-detail"><h3>Thanh toán</h3><p>Phương thức: ${esc(paymentMethods[order.paymentMethod]||order.paymentMethod||'—')}</p><p>Trạng thái: ${statusPill(paymentStatuses[paymentStatus]||'Không rõ')}</p>${deadlineLabel?`<p>Hạn thanh toán: ${esc(deadlineLabel)}</p>`:''}${order.paymentTransactionId?`<p>Mã giao dịch: ${esc(order.paymentTransactionId)}</p>`:''}${order.refundTransactionId?`<p>Mã hoàn tiền: ${esc(order.refundTransactionId)}</p>`:''}${paymentAction}</section><section class="order-detail-products"><h3>Sản phẩm</h3>${itemRows}<div class="order-detail-total"><span>Tạm tính</span><b>${money(order.subtotal??order.total)}</b></div><div class="order-detail-total"><span>Phí giao hàng</span><b>${money(order.shippingFee||0)}</b></div><div class="order-detail-total grand"><span>Tổng thanh toán</span><b>${money(order.total)}</b></div></section>`;
+  return `<div class="order-detail-grid"><section><h3>Thông tin người nhận</h3><p><b>${esc(recipient.fullName||order.customer||'—')}</b></p><p>${esc(recipient.phone||'—')}</p><p>${esc(recipient.email||'')}</p><p>${esc([recipient.address,recipient.district,recipient.province].filter(Boolean).join(', ')||'—')}</p>${recipient.note?`<p>Ghi chú: ${esc(recipient.note)}</p>`:''}</section><section><h3>Thông tin đơn hàng</h3><p>Trạng thái: ${statusPill(order.status)}</p><p>Thời gian: ${esc(order.date||'—')}</p><p>Giao hàng: ${esc(shipping[order.shippingMethod]||order.shippingMethod||'—')}</p></section></div><section class="order-detail-products payment-detail"><h3>Thanh toán</h3><p>Phương thức: ${esc(paymentMethods[order.paymentMethod]||order.paymentMethod||'—')}</p><p>Trạng thái: ${statusPill(paymentStatuses[paymentStatus]||'Không rõ')}</p>${deadlineLabel?`<p>Hạn thanh toán: ${esc(deadlineLabel)}</p>`:''}${order.paymentTransactionId?`<p>Mã giao dịch: ${esc(order.paymentTransactionId)}</p>`:''}${order.refundTransactionId?`<p>Mã hoàn tiền: ${esc(order.refundTransactionId)}</p>`:''}${paymentAction}</section><section class="order-detail-products"><h3>Sản phẩm</h3>${itemRows}<div class="order-detail-total"><span>Tạm tính</span><b>${money(order.subtotal??order.total)}</b></div>${order.promotionCode?`<div class="order-detail-total"><span>Mã ${esc(order.promotionCode)}</span><b>−${money(order.discountAmount||0)}</b></div>`:''}<div class="order-detail-total"><span>Phí giao hàng</span><b>${money(order.shippingFee||0)}</b></div><div class="order-detail-total grand"><span>Tổng thanh toán</span><b>${money(order.total)}</b></div></section>`;
 }
 async function paymentRequest(orderId,action,body){
   const token=getAuthToken();
@@ -191,6 +191,10 @@ function promotionDisplayStatus(promotion){
   const expiry=Date.parse(`${promotion.expires}T23:59:59`);
   return Number.isFinite(expiry)&&expiry<Date.now()?'Đã hết hạn':'Đang diễn ra';
 }
+function promotionDiscountLabel(promotion){
+  if(!Number.isSafeInteger(promotion.discountValue)||promotion.discountValue<=0)return 'Chưa cấu hình mức giảm';
+  return promotion.discountType==='percent'?`Giảm ${promotion.discountValue}%`:`Giảm ${money(promotion.discountValue)}`;
+}
 function openManagementForm(kind,record=null){
   const modal=document.querySelector('#managementModal');
   const editing=Boolean(record);
@@ -198,7 +202,7 @@ function openManagementForm(kind,record=null){
   const heading=isCategory?'Danh mục':'Chương trình khuyến mãi';
   const formFields=isCategory
     ?`<label>Tên danh mục<input name="name" required maxlength="80" value="${esc(record?.name||'')}" placeholder="Ví dụ: Phụ kiện" /></label><label>Biểu tượng<input name="icon" maxlength="8" value="${esc(record?.icon||'▣')}" placeholder="▣" /></label>`
-    :`<label>Mã khuyến mãi<input name="code" required maxlength="30" pattern="[A-Za-z0-9_-]{3,30}" value="${esc(record?.code||'')}" placeholder="TECHZONE2026" /></label><label>Tên chương trình<input name="title" required maxlength="120" value="${esc(record?.title||'')}" placeholder="Ưu đãi cuối năm" /></label><label>Mô tả<textarea name="description" maxlength="500" rows="3" placeholder="Thông tin chương trình">${esc(record?.description||'')}</textarea></label><div class="form-row"><label>Ngày hết hạn<input name="expires" type="date" required value="${esc(record?.expires||'')}" /></label><label>Trạng thái<select name="status"><option value="active" ${!record||record.status==='active'?'selected':''}>Đang hoạt động</option><option value="inactive" ${record?.status==='inactive'?'selected':''}>Tạm dừng</option></select></label></div>`;
+    :`<label>Mã khuyến mãi<input name="code" required maxlength="30" pattern="[A-Za-z0-9_-]{3,30}" value="${esc(record?.code||'')}" placeholder="TECHZONE2026" /></label><label>Tên chương trình<input name="title" required maxlength="120" value="${esc(record?.title||'')}" placeholder="Ưu đãi cuối năm" /></label><label>Mô tả<textarea name="description" maxlength="500" rows="3" placeholder="Thông tin chương trình">${esc(record?.description||'')}</textarea></label><div class="form-row"><label>Loại giảm giá<select name="discountType" data-discount-type><option value="percent" ${!record||record.discountType==='percent'?'selected':''}>Phần trăm</option><option value="fixed" ${record?.discountType==='fixed'?'selected':''}>Số tiền cố định</option></select></label><label>Mức giảm<input name="discountValue" type="number" min="1" step="1" ${!record||record.discountType==='percent'?'max="100"':''} required value="${esc(record?.discountValue??'')}" placeholder="${!record||record.discountType==='percent'?'10':'100000'}" /></label></div><div class="form-row"><label>Ngày hết hạn<input name="expires" type="date" required value="${esc(record?.expires||'')}" /></label><label>Trạng thái<select name="status"><option value="active" ${!record||record.status==='active'?'selected':''}>Đang hoạt động</option><option value="inactive" ${record?.status==='inactive'?'selected':''}>Tạm dừng</option></select></label></div>`;
   const recordKey=isCategory?record?.name:record?.id;
   modal.innerHTML=`<form class="admin-modal management-form" role="dialog" aria-modal="true" aria-labelledby="managementModalTitle" data-management-form="${kind}" data-record-key="${esc(recordKey||'')}"><div class="modal-head"><div><span class="page-eyebrow">${isCategory?'CẤU TRÚC CỬA HÀNG':'MARKETING'}</span><h2 id="managementModalTitle">${editing?'Chỉnh sửa':'Thêm'} ${heading.toLocaleLowerCase('vi')}</h2></div><button type="button" class="modal-close" data-close-management aria-label="Đóng">×</button></div>${formFields}${!isCategory?'<p class="form-note">Mã và nội dung được quản lý tại đây; chưa tự áp dụng giảm giá khi thanh toán.</p>':''}<div class="modal-actions"><button type="button" class="button-quiet" data-close-management>Hủy</button><button class="button-primary" type="submit">${editing?'Lưu thay đổi':'Tạo mới'}</button></div></form>`;
   modal.hidden=false;
@@ -218,7 +222,7 @@ function categoriesPage(){
 }
 function promotionsPage(){
   return `${pageHeading('MARKETING','Khuyến mãi','Quản lý mã và nội dung chương trình ưu đãi.',`<button class="button-primary" data-action="promotion-add">＋ Tạo khuyến mãi</button>`)}
-    ${promotions.length?`<div class="promotion-grid">${promotions.map(promotion=>`<article class="promotion-card"><span class="promotion-code">${esc(promotion.code)}</span><div class="promotion-actions"><button class="row-action" data-action="edit-promotion" data-promotion-id="${esc(promotion.id)}" aria-label="Sửa mã ${esc(promotion.code)}">✎</button><button class="row-action" data-action="delete-promotion" data-promotion-id="${esc(promotion.id)}" aria-label="Xóa mã ${esc(promotion.code)}">×</button></div><h3>${esc(promotion.title)}</h3><p>${esc(promotion.description||'')}</p><div class="promotion-bottom"><span>HSD: ${esc(promotion.expires)}</span><b>${esc(promotionDisplayStatus(promotion))}</b></div></article>`).join('')}</div><p class="chart-notice">Mã khuyến mãi hiện được lưu để quản lý nội dung; chưa được áp dụng tự động vào đơn hàng.</p>`:'<div class="panel empty-state"><span>％</span>Chưa có chương trình khuyến mãi.</div>'}`;
+    ${promotions.length?`<div class="promotion-grid">${promotions.map(promotion=>`<article class="promotion-card"><span class="promotion-code">${esc(promotion.code)}</span><div class="promotion-actions"><button class="row-action" data-action="edit-promotion" data-promotion-id="${esc(promotion.id)}" aria-label="Sửa mã ${esc(promotion.code)}">✎</button><button class="row-action" data-action="delete-promotion" data-promotion-id="${esc(promotion.id)}" aria-label="Xóa mã ${esc(promotion.code)}">×</button></div><h3>${esc(promotion.title)}</h3><p>${esc(promotion.description||'')}</p><div class="promotion-discount">${esc(promotionDiscountLabel(promotion))}</div><div class="promotion-bottom"><span>HSD: ${esc(promotion.expires)}</span><b>${esc(promotionDisplayStatus(promotion))}</b></div></article>`).join('')}</div><p class="chart-notice">Mỗi đơn dùng tối đa một mã; giảm giá chỉ áp vào tiền hàng, không áp vào phí giao hàng.</p>`:'<div class="panel empty-state"><span>％</span>Chưa có chương trình khuyến mãi.</div>'}`;
 }
 function dashboardFromBackend(){
   const report=buildReport();
@@ -333,6 +337,11 @@ document.addEventListener('submit',async event=>{
   }
 });
 document.addEventListener('change',async event=>{
+  if(event.target.matches('[data-discount-type]')){
+    const valueInput=event.target.form.elements.namedItem('discountValue');
+    if(event.target.value==='percent')valueInput.max='100';
+    else valueInput.removeAttribute('max');
+  }
   if(event.target.matches('[data-report-range]')){
     reportRange=event.target.value;
     renderRoute();
@@ -412,10 +421,12 @@ document.addEventListener('submit',async event=>{
   const form=event.target.closest('form[data-management-form]');
   if(!form)return;
   event.preventDefault();
+  if(!form.reportValidity())return;
   if(!backendAvailable){toast('Không có kết nối backend để lưu thay đổi.');return}
   const kind=form.dataset.managementForm;
   const recordKey=form.dataset.recordKey;
   const input=Object.fromEntries(new FormData(form));
+  if(kind==='promotion')input.discountValue=Number(input.discountValue);
   const isEditing=Boolean(recordKey);
   const path=kind==='category'
     ?isEditing?`/categories/${encodeURIComponent(recordKey)}`:'/categories'

@@ -40,6 +40,50 @@ function resolveItems(db, cart) {
   return { resolvedItems, subtotal };
 }
 
+function calculatePromotion(db, promotionCode, subtotal) {
+  if (promotionCode === undefined || promotionCode === null || promotionCode === '') {
+    return { promotion: null, discountAmount: 0 };
+  }
+  if (typeof promotionCode !== 'string') {
+    throw new HttpError(400, 'INVALID_PROMOTION', 'Mã khuyến mãi không hợp lệ.');
+  }
+  const code = promotionCode.trim().toUpperCase();
+  if (!/^[A-Z0-9_-]{3,30}$/.test(code)) {
+    throw new HttpError(400, 'INVALID_PROMOTION', 'Mã khuyến mãi không hợp lệ.');
+  }
+  const promotion = (db.promotions || []).find(item => String(item.code || '').toUpperCase() === code);
+  if (!promotion || promotion.status !== 'active') {
+    throw new HttpError(400, 'INVALID_PROMOTION', 'Mã khuyến mãi không tồn tại hoặc không còn hiệu lực.');
+  }
+  const expiresAt = Date.parse(`${promotion.expires}T23:59:59.999Z`);
+  if (!Number.isFinite(expiresAt) || expiresAt < Date.now()) {
+    throw new HttpError(400, 'PROMOTION_EXPIRED', 'Mã khuyến mãi đã hết hạn.');
+  }
+  if (!['percent', 'fixed'].includes(promotion.discountType)
+    || !Number.isSafeInteger(promotion.discountValue)
+    || promotion.discountValue <= 0
+    || (promotion.discountType === 'percent' && promotion.discountValue > 100)) {
+    throw new HttpError(409, 'PROMOTION_NOT_CONFIGURED', 'Mã khuyến mãi chưa được cấu hình mức giảm hợp lệ.');
+  }
+  const calculatedDiscount = promotion.discountType === 'percent'
+    ? Number((BigInt(subtotal) * BigInt(promotion.discountValue)) / 100n)
+    : promotion.discountValue;
+  return {
+    promotion,
+    discountAmount: Math.min(subtotal, calculatedDiscount)
+  };
+}
+
+function calculateOrderTotals(db, subtotal, shippingMethod, promotionCode) {
+  const { promotion, discountAmount } = calculatePromotion(db, promotionCode, subtotal);
+  const shippingFee = (subtotal >= 300000 ? 0 : 30000) + (shippingMethod === 'express' ? 30000 : 0);
+  const total = subtotal + shippingFee - discountAmount;
+  if (!Number.isSafeInteger(total) || total < 0) {
+    throw new HttpError(400, 'INVALID_TOTAL', 'Tổng tiền đơn hàng vượt giới hạn cho phép.');
+  }
+  return { promotion, discountAmount, shippingFee, total };
+}
+
 export async function quoteOrder(req, res) {
   const input = req.body;
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
@@ -49,10 +93,15 @@ export async function quoteOrder(req, res) {
   if (!['standard', 'express'].includes(shippingMethod)) throw new HttpError(400, 'INVALID_SHIPPING_METHOD', 'Phương thức giao hàng không hợp lệ.');
   const db = await readDb();
   const { resolvedItems, subtotal } = resolveItems(db, input.items);
-  const shippingFee = (subtotal >= 300000 ? 0 : 30000) + (shippingMethod === 'express' ? 30000 : 0);
-  const total = subtotal + shippingFee;
-  if (!Number.isSafeInteger(total)) throw new HttpError(400, 'INVALID_TOTAL', 'Tổng tiền đơn hàng vượt giới hạn cho phép.');
-  return sendSuccess(res, 200, { items: resolvedItems, subtotal, shippingFee, total });
+  const { promotion, discountAmount, shippingFee, total } = calculateOrderTotals(db, subtotal, shippingMethod, input.promotionCode);
+  return sendSuccess(res, 200, {
+    items: resolvedItems,
+    subtotal,
+    shippingFee,
+    discountAmount,
+    promotion: promotion ? { code: promotion.code, title: promotion.title } : null,
+    total
+  });
 }
 
 function nextProductVersion(product) {
@@ -95,6 +144,7 @@ export async function createOrder(req, res) {
     if (!['standard', 'express'].includes(shippingMethod)) {
       throw new HttpError(400, 'INVALID_SHIPPING_METHOD', 'Phương thức giao hàng không hợp lệ.');
     }
+    const promotionCode = input.promotionCode;
 
     const requestedQuantities = new Map();
     for (const item of cart) {
@@ -142,10 +192,12 @@ export async function createOrder(req, res) {
       if (!Number.isSafeInteger(subtotal)) throw new HttpError(400, 'INVALID_TOTAL', 'Tổng tiền đơn hàng vượt giới hạn cho phép.');
     }
 
-    const shippingFee = (subtotal >= 300000 ? 0 : 30000) + (shippingMethod === 'express' ? 30000 : 0);
-    const total = subtotal + shippingFee;
+    const { promotion, discountAmount, shippingFee, total } = calculateOrderTotals(db, subtotal, shippingMethod, promotionCode);
     if (!Number.isSafeInteger(total) || (paymentMethod !== 'cod' && total > Math.floor(Number.MAX_SAFE_INTEGER / 100))) {
       throw new HttpError(400, 'INVALID_TOTAL', 'Tổng tiền đơn hàng vượt giới hạn cho phép.');
+    }
+    if (total === 0 && paymentMethod !== 'cod') {
+      throw new HttpError(400, 'FREE_ORDER_PAYMENT_METHOD', 'Đơn hàng được giảm hết tiền hàng; vui lòng chọn COD để xác nhận.');
     }
     const now = new Date();
     const orderCode = `TZ-${Date.now().toString().slice(-8)}-${randomBytes(6).toString('hex').toUpperCase()}`;
@@ -159,6 +211,11 @@ export async function createOrder(req, res) {
       total,
       subtotal,
       shippingFee,
+      discountAmount,
+      promotionId: promotion?.id || null,
+      promotionCode: promotion?.code || null,
+      promotionDiscountType: promotion?.discountType || null,
+      promotionDiscountValue: promotion?.discountValue || null,
       shippingMethod,
       paymentMethod,
       paymentStatus: isCod ? 'unpaid' : 'pending',

@@ -348,6 +348,8 @@ test('admin can manage categories and promotions with validation and product-ref
       title: 'Ưu đãi kiểm thử',
       description: 'Chương trình kiểm thử',
       expires: '2099-12-31',
+      discountType: 'percent',
+      discountValue: 10,
       status: 'active'
     }
   });
@@ -357,17 +359,29 @@ test('admin can manage categories and promotions with validation and product-ref
 
   const duplicatePromotion = await request('/api/admin/promotions', {
     method: 'POST',
-    body: { code: 'TECH-SALE', title: 'Mã bị trùng', expires: '2099-12-31' }
+    body: {
+      code: 'TECH-SALE',
+      title: 'Mã bị trùng',
+      expires: '2099-12-31',
+      discountType: 'percent',
+      discountValue: 10
+    }
   });
   assert.equal(duplicatePromotion.response.status, 409);
   assert.equal(duplicatePromotion.result.error.code, 'PROMOTION_EXISTS');
 
   const invalidPromotion = await request('/api/admin/promotions', {
     method: 'POST',
-    body: { code: 'BAD-DATE', title: 'Ngày sai', expires: '2026-02-31' }
+    body: { code: 'BAD-DATE', title: 'Ngày sai', expires: '2026-02-31', discountType: 'percent', discountValue: 10 }
   });
   assert.equal(invalidPromotion.response.status, 400);
   assert.equal(invalidPromotion.result.error.code, 'VALIDATION_ERROR');
+  const invalidDiscount = await request('/api/admin/promotions', {
+    method: 'POST',
+    body: { code: 'BAD-RATE', title: 'Mức giảm sai', expires: '2099-12-31', discountType: 'percent', discountValue: 101 }
+  });
+  assert.equal(invalidDiscount.response.status, 400);
+  assert.equal(invalidDiscount.result.error.code, 'VALIDATION_ERROR');
 
   const editedPromotion = await request(`/api/admin/promotions/${encodeURIComponent(promotion.id)}`, {
     method: 'PATCH',
@@ -379,6 +393,108 @@ test('admin can manage categories and promotions with validation and product-ref
   const deletedPromotion = await request(`/api/admin/promotions/${encodeURIComponent(promotion.id)}`, { method: 'DELETE' });
   assert.equal(deletedPromotion.response.status, 200);
   assert.equal((await request('/api/admin/promotions')).result.data.some(item => item.id === promotion.id), false);
+});
+
+test('promotion discounts are server-calculated for quotes and persisted orders', async () => {
+  const product = await request('/api/admin/products', {
+    method: 'POST',
+    body: { name: 'Sản phẩm áp mã test', category: 'Laptop', price: 200000, stock: 5, status: 'active' }
+  });
+  assert.equal(product.response.status, 201);
+
+  const promotion = await request('/api/admin/promotions', {
+    method: 'POST',
+    body: {
+      code: 'SAVE10',
+      title: 'Giảm mười phần trăm',
+      description: '',
+      expires: '2099-12-31',
+      discountType: 'percent',
+      discountValue: 10,
+      status: 'active'
+    }
+  });
+  assert.equal(promotion.response.status, 201);
+
+  const quote = await request('/api/orders/quote', {
+    authenticated: false,
+    method: 'POST',
+    body: { items: [{ productId: product.result.data.id, quantity: 2 }], shippingMethod: 'standard', promotionCode: 'save10' }
+  });
+  assert.equal(quote.response.status, 200);
+  assert.equal(quote.result.data.subtotal, 400000);
+  assert.equal(quote.result.data.shippingFee, 0);
+  assert.equal(quote.result.data.discountAmount, 40000);
+  assert.equal(quote.result.data.total, 360000);
+  assert.equal(quote.result.data.promotion.code, 'SAVE10');
+
+  const invalidQuote = await request('/api/orders/quote', {
+    authenticated: false,
+    method: 'POST',
+    body: { items: [{ productId: product.result.data.id, quantity: 1 }], shippingMethod: 'standard', promotionCode: 'NOT-A-CODE' }
+  });
+  assert.equal(invalidQuote.response.status, 400);
+  assert.equal(invalidQuote.result.error.code, 'INVALID_PROMOTION');
+
+  const order = await request('/api/orders', {
+    method: 'POST',
+    authToken: customerToken,
+    body: {
+      recipient: {
+        fullName: 'Khách áp mã',
+        phone: '0905554321',
+        email: 'promotion-order@example.test',
+        province: 'Hà Nội',
+        district: 'Ba Đình',
+        address: '2 phố mẫu'
+      },
+      items: [{ productId: product.result.data.id, quantity: 1 }],
+      shippingMethod: 'standard',
+      paymentMethod: 'cod',
+      promotionCode: 'SAVE10'
+    }
+  });
+  assert.equal(order.response.status, 201);
+  assert.equal(order.result.data.subtotal, 200000);
+  assert.equal(order.result.data.shippingFee, 30000);
+  assert.equal(order.result.data.discountAmount, 20000);
+  assert.equal(order.result.data.total, 210000);
+  assert.equal(order.result.data.promotionCode, 'SAVE10');
+  assert.equal(order.result.data.promotionId, promotion.result.data.id);
+
+  const fixedPromotion = await request(`/api/admin/promotions/${encodeURIComponent(promotion.result.data.id)}`, {
+    method: 'PATCH',
+    body: { discountType: 'fixed', discountValue: 25000 }
+  });
+  assert.equal(fixedPromotion.response.status, 200);
+  const fixedQuote = await request('/api/orders/quote', {
+    authenticated: false,
+    method: 'POST',
+    body: { items: [{ productId: product.result.data.id, quantity: 1 }], shippingMethod: 'standard', promotionCode: 'SAVE10' }
+  });
+  assert.equal(fixedQuote.response.status, 200);
+  assert.equal(fixedQuote.result.data.discountAmount, 25000);
+  assert.equal(fixedQuote.result.data.total, 205000);
+
+  const invalidOrder = await request('/api/orders', {
+    method: 'POST',
+    authToken: customerToken,
+    body: {
+      recipient: {
+        fullName: 'Khách áp mã',
+        phone: '0905554321',
+        province: 'Hà Nội',
+        district: 'Ba Đình',
+        address: '2 phố mẫu'
+      },
+      items: [{ productId: product.result.data.id, quantity: 1 }],
+      paymentMethod: 'cod',
+      promotionCode: 'NOT-A-CODE'
+    }
+  });
+  assert.equal(invalidOrder.response.status, 400);
+  const currentProduct = (await request('/api/admin/products')).result.data.find(item => item.id === product.result.data.id);
+  assert.equal(currentProduct.stock, 4);
 });
 
 test('customer purchase stats count completed COD sales and exclude refunded orders', async () => {

@@ -25,6 +25,8 @@ function promotionInput(input, existing) {
   const description = input.description === undefined ? existing?.description || '' : typeof input.description === 'string' ? input.description.trim() : null;
   const expires = input.expires === undefined ? existing?.expires : input.expires;
   const status = input.status === undefined ? existing?.status || 'active' : input.status;
+  const discountType = input.discountType === undefined ? existing?.discountType : input.discountType;
+  const discountValue = input.discountValue === undefined ? existing?.discountValue : input.discountValue;
   if (!/^[A-Z0-9_-]{3,30}$/.test(code)) throw new HttpError(400, 'VALIDATION_ERROR', 'Mã khuyến mãi gồm 3–30 ký tự chữ, số, gạch ngang hoặc gạch dưới.');
   if (!title || title.length > 120) throw new HttpError(400, 'VALIDATION_ERROR', 'Tên chương trình là bắt buộc và không quá 120 ký tự.');
   if (description === null || description.length > 500) throw new HttpError(400, 'VALIDATION_ERROR', 'Mô tả khuyến mãi không quá 500 ký tự.');
@@ -35,7 +37,13 @@ function promotionInput(input, existing) {
     throw new HttpError(400, 'VALIDATION_ERROR', 'Ngày hết hạn không hợp lệ.');
   }
   if (!['active', 'inactive'].includes(status)) throw new HttpError(400, 'VALIDATION_ERROR', 'Trạng thái khuyến mãi không hợp lệ.');
-  return { code, title, description, expires, status };
+  if (!['percent', 'fixed'].includes(discountType)) throw new HttpError(400, 'VALIDATION_ERROR', 'Loại giảm giá không hợp lệ.');
+  if (!Number.isSafeInteger(discountValue) || discountValue <= 0 || (discountType === 'percent' && discountValue > 100)) {
+    throw new HttpError(400, 'VALIDATION_ERROR', discountType === 'percent'
+      ? 'Mức giảm theo phần trăm phải là số nguyên từ 1 đến 100.'
+      : 'Mức giảm cố định phải là số nguyên dương an toàn.');
+  }
+  return { code, title, description, expires, status, discountType, discountValue };
 }
 
 function productInput(input, existing) {
