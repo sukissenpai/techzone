@@ -278,3 +278,95 @@ test('product edits and order lifecycle preserve inventory across cancellation a
   const hidden = await request(`/api/products/${encodeURIComponent(product.id)}`, { authenticated: false });
   assert.equal(hidden.response.status, 404);
 });
+
+test('admin can manage categories and promotions with validation and product-reference safety', async () => {
+  const unauthenticatedCategories = await request('/api/admin/categories', { authenticated: false });
+  assert.equal(unauthenticatedCategories.response.status, 401);
+  const customerPromotions = await request('/api/admin/promotions', { authToken: customerToken });
+  assert.equal(customerPromotions.response.status, 403);
+
+  const createdCategory = await request('/api/admin/categories', {
+    method: 'POST',
+    body: { name: 'Danh mục kiểm thử', icon: '🧪' }
+  });
+  assert.equal(createdCategory.response.status, 201);
+  const category = createdCategory.result.data;
+
+  const publicCategories = await request('/api/categories', { authenticated: false });
+  assert.equal(publicCategories.response.status, 200);
+  assert.equal(publicCategories.result.data.some(item => item.name === category.name), true);
+
+  const duplicateCategory = await request('/api/admin/categories', {
+    method: 'POST',
+    body: { name: category.name.toLocaleUpperCase('vi') }
+  });
+  assert.equal(duplicateCategory.response.status, 409);
+  assert.equal(duplicateCategory.result.error.code, 'CATEGORY_EXISTS');
+
+  const createdProduct = await request('/api/admin/products', {
+    method: 'POST',
+    body: { name: 'Sản phẩm danh mục test', category: category.name, price: 100000, stock: 2, status: 'active' }
+  });
+  assert.equal(createdProduct.response.status, 201);
+
+  const renamedCategory = await request(`/api/admin/categories/${encodeURIComponent(category.name)}`, {
+    method: 'PATCH',
+    body: { name: 'Danh mục đã đổi tên', icon: '📦' }
+  });
+  assert.equal(renamedCategory.response.status, 200);
+  const productsAfterRename = await request('/api/admin/products');
+  const renamedProduct = productsAfterRename.result.data.find(item => item.id === createdProduct.result.data.id);
+  assert.equal(renamedProduct.category, 'Danh mục đã đổi tên');
+  assert.equal(renamedProduct.categories.includes('Danh mục đã đổi tên'), true);
+
+  const deleteUsedCategory = await request(`/api/admin/categories/${encodeURIComponent(renamedCategory.result.data.name)}`, { method: 'DELETE' });
+  assert.equal(deleteUsedCategory.response.status, 409);
+  assert.equal(deleteUsedCategory.result.error.code, 'CATEGORY_IN_USE');
+
+  const unusedCategory = await request('/api/admin/categories', {
+    method: 'POST',
+    body: { name: 'Danh mục chưa dùng' }
+  });
+  const deletedCategory = await request(`/api/admin/categories/${encodeURIComponent(unusedCategory.result.data.name)}`, { method: 'DELETE' });
+  assert.equal(deletedCategory.response.status, 200);
+  assert.equal(deletedCategory.result.data.deleted, true);
+
+  const createdPromotion = await request('/api/admin/promotions', {
+    method: 'POST',
+    body: {
+      code: 'tech-sale',
+      title: 'Ưu đãi kiểm thử',
+      description: 'Chương trình kiểm thử',
+      expires: '2099-12-31',
+      status: 'active'
+    }
+  });
+  assert.equal(createdPromotion.response.status, 201);
+  const promotion = createdPromotion.result.data;
+  assert.equal(promotion.code, 'TECH-SALE');
+
+  const duplicatePromotion = await request('/api/admin/promotions', {
+    method: 'POST',
+    body: { code: 'TECH-SALE', title: 'Mã bị trùng', expires: '2099-12-31' }
+  });
+  assert.equal(duplicatePromotion.response.status, 409);
+  assert.equal(duplicatePromotion.result.error.code, 'PROMOTION_EXISTS');
+
+  const invalidPromotion = await request('/api/admin/promotions', {
+    method: 'POST',
+    body: { code: 'BAD-DATE', title: 'Ngày sai', expires: '2026-02-31' }
+  });
+  assert.equal(invalidPromotion.response.status, 400);
+  assert.equal(invalidPromotion.result.error.code, 'VALIDATION_ERROR');
+
+  const editedPromotion = await request(`/api/admin/promotions/${encodeURIComponent(promotion.id)}`, {
+    method: 'PATCH',
+    body: { status: 'inactive', description: 'Đã tạm dừng' }
+  });
+  assert.equal(editedPromotion.response.status, 200);
+  assert.equal(editedPromotion.result.data.status, 'inactive');
+
+  const deletedPromotion = await request(`/api/admin/promotions/${encodeURIComponent(promotion.id)}`, { method: 'DELETE' });
+  assert.equal(deletedPromotion.response.status, 200);
+  assert.equal((await request('/api/admin/promotions')).result.data.some(item => item.id === promotion.id), false);
+});

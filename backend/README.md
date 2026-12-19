@@ -64,8 +64,11 @@ Thành viên cần đăng nhập lại để vào trang quản trị. Không có
 ## API chính
 
 - `GET /api/health`
+- `GET /api/categories`
 - `GET /api/products` và `GET /api/products/:id`
 - `POST /api/admin/products`, `PATCH /api/admin/products/:id`, `PATCH /api/admin/products/:id/stock`
+- `GET/POST /api/admin/categories`, `PATCH/DELETE /api/admin/categories/:name`: đổi tên sẽ cập nhật danh mục trên sản phẩm; không thể xóa danh mục đang được sử dụng.
+- `GET/POST /api/admin/promotions`, `PATCH/DELETE /api/admin/promotions/:id`: quản lý mã và nội dung chiến dịch; mã hiện chưa được áp dụng tự động khi thanh toán.
 - `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`
 - `POST /api/orders`, `GET /api/orders/lookup?code=...&phone=...`
 - `GET /api/payments/config`, `GET /api/payments/orders/:id`

@@ -30,6 +30,15 @@ async function loadAdminData(){
   renderRoute()
 }
 async function apiRequest(path,options={}){const token=getAuthToken();const response=await fetch(`${API_BASE}${path}`,{...options,headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`,...options.headers}});const result=await response.json();if(!response.ok)throw new Error(result.error?.message||'Yêu cầu API thất bại');return result.data}
+async function syncAdminDataAfterMutation(){
+  try{
+    applyDatabase(await apiRequest('/bootstrap'));
+    return true;
+  }catch(error){
+    toast(`Đã lưu nhưng không đồng bộ được dữ liệu mới: ${error.message}`);
+    return false;
+  }
+}
 function openProductForm(product=null){
   const form=document.querySelector('#productForm');
   const category=form.elements.namedItem('category');
@@ -176,8 +185,41 @@ function chart(trend){
 function productsPage(){return `${pageHeading('KHO HÀNG','Quản lý sản phẩm','Theo dõi danh mục, giá bán và số lượng tồn kho.',`<button class="button-secondary" data-action="export">⇩ Xuất danh sách</button><button class="button-primary" data-action="add-product">＋ Thêm sản phẩm</button>`)}<section class="panel table-panel"><div class="panel-head"><div><h2 class="panel-title">Tất cả sản phẩm</h2><span class="panel-subtitle">${inventory.length} sản phẩm trong kho</span></div><select class="select-control" id="productCategoryFilter"><option value="">Tất cả danh mục</option>${adminCategories.map(c=>`<option>${esc(c.name)}</option>`).join('')}</select></div><div class="table-toolbar"><div class="table-toolbar-left"><label class="table-search"><span>⌕</span><input id="tableSearch" type="search" placeholder="Tìm theo tên sản phẩm..." /></label></div><div class="table-toolbar-right"><button class="button-secondary" data-action="export">⇩ <span>Xuất file CSV</span></button></div></div><div class="table-wrap"><table class="admin-table" id="productTable"><thead><tr><th><input type="checkbox" aria-label="Chọn tất cả" /></th><th>SẢN PHẨM</th><th>DANH MỤC</th><th>GIÁ BÁN</th><th>TỒN KHO</th><th>TRẠNG THÁI</th><th></th></tr></thead><tbody>${productRows()}</tbody></table></div><div class="table-footer"><span>Đang hiển thị ${inventory.length} sản phẩm</span><div class="pagination"><button class="active">1</button><button data-action="noop">2</button><button data-action="noop">→</button></div></div></section>`}
 function ordersPage(){const counts={'Tất cả':orders.length,'Chờ xác nhận':orders.filter(x=>x.status==='Chờ xác nhận').length,'Đang xử lý':orders.filter(x=>x.status==='Đang xử lý').length,'Đang giao':orders.filter(x=>x.status==='Đang giao').length,'Đã hoàn tất':orders.filter(x=>x.status==='Đã hoàn tất').length};return `${pageHeading('BÁN HÀNG','Quản lý đơn hàng','Xem chi tiết đơn và cập nhật trạng thái xử lý.',`<button class="button-secondary" data-action="export">⇩ Xuất đơn hàng</button>`)}<div class="quick-stats"><div class="quick-stat"><small>Chờ xác nhận</small><b>${counts['Chờ xác nhận']}</b></div><div class="quick-stat"><small>Đang xử lý / giao</small><b>${counts['Đang xử lý']+counts['Đang giao']}</b></div><div class="quick-stat"><small>Đã hoàn tất</small><b>${counts['Đã hoàn tất']}</b></div></div><section class="panel table-panel"><div class="filter-tabs" id="orderFilters">${['Tất cả','Chờ xác nhận','Đang xử lý','Đang giao','Đã hoàn tất','Đã hủy'].map((name,i)=>`<button class="${i===0?'active':''}" data-filter="${esc(name)}">${name} ${name==='Tất cả'?`(${orders.length})`:''}</button>`).join('')}</div><div class="table-toolbar"><div class="table-toolbar-left"><label class="table-search"><span>⌕</span><input id="tableSearch" type="search" placeholder="Tìm mã đơn hoặc khách hàng..." /></label><select class="select-control" id="orderStatusFilter"><option value="">Mọi trạng thái</option>${Object.keys(orderTransitions).map(x=>`<option>${x}</option>`).join('')}</select></div><div class="table-toolbar-right"><button class="button-secondary" data-action="export">⇩ Xuất CSV</button></div></div><div class="table-wrap"><table class="admin-table"><thead><tr><th>MÃ ĐƠN</th><th>KHÁCH HÀNG</th><th>SẢN PHẨM</th><th>TỔNG TIỀN</th><th>THỜI GIAN</th><th>TRẠNG THÁI</th><th>CẬP NHẬT</th><th></th></tr></thead><tbody id="ordersBody">${orders.length?orders.map(order=>{const statuses=[order.status,...(orderTransitions[order.status]||[])];return `<tr data-order-row="${esc(order.id)}"><td><b>#${esc(order.id)}</b></td><td>${esc(order.customer)}</td><td>${esc(order.items)}</td><td class="table-price">${money(order.total)}</td><td>${esc(order.date)}</td><td>${statusPill(order.status)}</td><td><select class="inline-select" data-order-id="${esc(order.id)}" aria-label="Cập nhật ${esc(order.id)}" ${statuses.length<2?'disabled':''}>${statuses.map(status=>`<option ${status===order.status?'selected':''}>${status}</option>`).join('')}</select></td><td><button class="order-detail-button" data-action="view-order" data-order-id="${esc(order.id)}">Chi tiết</button></td></tr>`}).join(''):'<tr><td colspan="8" class="empty-state">Chưa có đơn hàng.</td></tr>'}</tbody></table></div><div class="table-footer"><span>${orders.length} đơn hàng</span></div></section>`}
 function customersPage(){const avg=customers.length?customers.reduce((sum,c)=>sum+c.spent,0)/customers.length:0;return `${pageHeading('TỆP KHÁCH HÀNG','Khách hàng','Thông tin và lịch sử mua sắm của khách hàng.',`<button class="button-secondary" data-action="export">⇩ Xuất danh sách</button><button class="button-primary" data-action="customer-add">＋ Thêm khách hàng</button>`)}<div class="metric-grid"><article class="metric-card"><div class="metric-top">Tổng khách hàng<span class="metric-icon">♙</span></div><div class="metric-value">${customers.length}</div><div class="metric-foot">Tổng hồ sơ hiện có</div></article><article class="metric-card"><div class="metric-top">Khách hàng thân thiết<span class="metric-icon green">✦</span></div><div class="metric-value">${customers.filter(c=>c.orders>=3).length}</div><div class="metric-foot">Đã có từ 3 đơn hàng</div></article><article class="metric-card"><div class="metric-top">Đăng ký mới tháng này<span class="metric-icon purple">＋</span></div><div class="metric-value">${summary.newCustomers}</div><div class="metric-foot">Số liệu từ backend</div></article><article class="metric-card"><div class="metric-top">Chi tiêu trung bình<span class="metric-icon orange">₫</span></div><div class="metric-value">${money(avg)}</div><div class="metric-foot">Trên mỗi hồ sơ</div></article></div><section class="panel table-panel"><div class="panel-head"><div><h2 class="panel-title">Khách hàng</h2><span class="panel-subtitle">Dữ liệu khách hàng từ backend</span></div></div><div class="table-toolbar"><label class="table-search"><span>⌕</span><input id="tableSearch" type="search" placeholder="Tìm tên, email hoặc số điện thoại..." /></label><select class="select-control"><option>Tất cả khách hàng</option></select></div><div class="table-wrap"><table class="admin-table"><thead><tr><th>KHÁCH HÀNG</th><th>SỐ ĐIỆN THOẠI</th><th>SỐ ĐƠN</th><th>TỔNG CHI TIÊU</th><th>NGÀY THAM GIA</th><th>PHÂN LOẠI</th></tr></thead><tbody>${customers.length?customers.map(c=>`<tr><td>${itemCell(c.name,c.email,c.initials)}</td><td>${esc(c.phone)}</td><td>${c.orders} đơn</td><td class="table-price">${money(c.spent)}</td><td>${esc(c.joined)}</td><td>${statusPill(c.orders>=4?'Thân thiết':'Thành viên')}</td></tr>`).join(''):'<tr><td colspan="6" class="empty-state">Chưa có khách hàng.</td></tr>'}</tbody></table></div><div class="table-footer"><span>${customers.length} khách hàng</span></div></section>`}
-function categoriesPage(){const iconMap={'Điện thoại, Tablet':'▣','Laptop':'▱','Âm thanh, tai nghe':'♫','Đồng hồ, camera':'◷','Gia dụng, làm đẹp':'⌂','Phụ kiện':'⌁','PC, màn hình':'▤','Tivi, điện máy':'▣','Thu cũ đổi mới':'♻','Hàng cũ':'▣','Khuyến mãi':'％'};return `${pageHeading('CẤU TRÚC CỬA HÀNG','Danh mục sản phẩm','Sắp xếp các nhóm sản phẩm hiển thị trên cửa hàng.',`<button class="button-primary" data-action="category-add">＋ Thêm danh mục</button>`)}${adminCategories.length?`<div class="category-cards">${adminCategories.map(category=>{const count=inventory.filter(p=>p.categories.includes(category.name)||p.category===category.name).length;return `<article class="category-admin-card"><span class="category-admin-icon">${iconMap[category.name]||'▣'}</span><span><b>${esc(category.name)}</b><small>${count} sản phẩm · Đang hiển thị</small></span><a href="#/products">Quản lý →</a></article>`}).join('')}</div>`:'<div class="panel empty-state"><span>☷</span>Chưa có danh mục. Hãy thêm danh mục khi kết nối quản lý dữ liệu.</div>'}`}
-function promotionsPage(){return `${pageHeading('MARKETING','Khuyến mãi','Theo dõi các chương trình ưu đãi.',`<button class="button-primary" data-action="promotion-add">＋ Tạo khuyến mãi</button>`)}${promotions.length?`<div class="promotion-grid">${promotions.map(p=>`<article class="promotion-card"><span class="promotion-code">${esc(p.code)}</span><h3>${esc(p.title)}</h3><p>${esc(p.description)}</p><div class="promotion-bottom"><span>HSD: ${esc(p.expires)}</span><b>● ${esc(p.status)}</b></div></article>`).join('')}</div>`:'<div class="panel empty-state"><span>％</span>Chưa có chương trình khuyến mãi.</div>'}`}
+function categoryProductCount(name){return inventory.filter(product=>product.category===name||(product.categories||[]).includes(name)).length}
+function promotionDisplayStatus(promotion){
+  if(promotion.status!=='active')return 'Tạm dừng';
+  const expiry=Date.parse(`${promotion.expires}T23:59:59`);
+  return Number.isFinite(expiry)&&expiry<Date.now()?'Đã hết hạn':'Đang diễn ra';
+}
+function openManagementForm(kind,record=null){
+  const modal=document.querySelector('#managementModal');
+  const editing=Boolean(record);
+  const isCategory=kind==='category';
+  const heading=isCategory?'Danh mục':'Chương trình khuyến mãi';
+  const formFields=isCategory
+    ?`<label>Tên danh mục<input name="name" required maxlength="80" value="${esc(record?.name||'')}" placeholder="Ví dụ: Phụ kiện" /></label><label>Biểu tượng<input name="icon" maxlength="8" value="${esc(record?.icon||'▣')}" placeholder="▣" /></label>`
+    :`<label>Mã khuyến mãi<input name="code" required maxlength="30" pattern="[A-Za-z0-9_-]{3,30}" value="${esc(record?.code||'')}" placeholder="TECHZONE2026" /></label><label>Tên chương trình<input name="title" required maxlength="120" value="${esc(record?.title||'')}" placeholder="Ưu đãi cuối năm" /></label><label>Mô tả<textarea name="description" maxlength="500" rows="3" placeholder="Thông tin chương trình">${esc(record?.description||'')}</textarea></label><div class="form-row"><label>Ngày hết hạn<input name="expires" type="date" required value="${esc(record?.expires||'')}" /></label><label>Trạng thái<select name="status"><option value="active" ${!record||record.status==='active'?'selected':''}>Đang hoạt động</option><option value="inactive" ${record?.status==='inactive'?'selected':''}>Tạm dừng</option></select></label></div>`;
+  const recordKey=isCategory?record?.name:record?.id;
+  modal.innerHTML=`<form class="admin-modal management-form" role="dialog" aria-modal="true" aria-labelledby="managementModalTitle" data-management-form="${kind}" data-record-key="${esc(recordKey||'')}"><div class="modal-head"><div><span class="page-eyebrow">${isCategory?'CẤU TRÚC CỬA HÀNG':'MARKETING'}</span><h2 id="managementModalTitle">${editing?'Chỉnh sửa':'Thêm'} ${heading.toLocaleLowerCase('vi')}</h2></div><button type="button" class="modal-close" data-close-management aria-label="Đóng">×</button></div>${formFields}${!isCategory?'<p class="form-note">Mã và nội dung được quản lý tại đây; chưa tự áp dụng giảm giá khi thanh toán.</p>':''}<div class="modal-actions"><button type="button" class="button-quiet" data-close-management>Hủy</button><button class="button-primary" type="submit">${editing?'Lưu thay đổi':'Tạo mới'}</button></div></form>`;
+  modal.hidden=false;
+  modal.querySelector('input').focus();
+}
+function closeManagementForm(){
+  const modal=document.querySelector('#managementModal');
+  modal.hidden=true;
+  modal.replaceChildren();
+}
+function categoriesPage(){
+  return `${pageHeading('CẤU TRÚC CỬA HÀNG','Danh mục sản phẩm','Thêm và quản lý các nhóm sản phẩm trên cửa hàng.',`<button class="button-primary" data-action="category-add">＋ Thêm danh mục</button>`)}
+    ${adminCategories.length?`<div class="category-cards">${adminCategories.map(category=>{
+      const count=categoryProductCount(category.name);
+      return `<article class="category-admin-card"><span class="category-admin-icon">${esc(category.icon||'▣')}</span><span><b>${esc(category.name)}</b><small>${count} sản phẩm${count?' · Đang được sử dụng':' · Chưa có sản phẩm'}</small></span><div class="card-actions"><button class="row-action" data-action="edit-category" data-category-name="${esc(category.name)}" aria-label="Sửa danh mục ${esc(category.name)}">✎</button><button class="row-action" data-action="delete-category" data-category-name="${esc(category.name)}" aria-label="Xóa danh mục ${esc(category.name)}" title="${count?'Không thể xóa danh mục đang được sử dụng':'Xóa danh mục'}" ${count?'disabled':''}>×</button></div></article>`;
+    }).join('')}</div>`:'<div class="panel empty-state"><span>☷</span>Chưa có danh mục. Hãy thêm danh mục để bắt đầu.</div>'}`;
+}
+function promotionsPage(){
+  return `${pageHeading('MARKETING','Khuyến mãi','Quản lý mã và nội dung chương trình ưu đãi.',`<button class="button-primary" data-action="promotion-add">＋ Tạo khuyến mãi</button>`)}
+    ${promotions.length?`<div class="promotion-grid">${promotions.map(promotion=>`<article class="promotion-card"><span class="promotion-code">${esc(promotion.code)}</span><div class="promotion-actions"><button class="row-action" data-action="edit-promotion" data-promotion-id="${esc(promotion.id)}" aria-label="Sửa mã ${esc(promotion.code)}">✎</button><button class="row-action" data-action="delete-promotion" data-promotion-id="${esc(promotion.id)}" aria-label="Xóa mã ${esc(promotion.code)}">×</button></div><h3>${esc(promotion.title)}</h3><p>${esc(promotion.description||'')}</p><div class="promotion-bottom"><span>HSD: ${esc(promotion.expires)}</span><b>${esc(promotionDisplayStatus(promotion))}</b></div></article>`).join('')}</div><p class="chart-notice">Mã khuyến mãi hiện được lưu để quản lý nội dung; chưa được áp dụng tự động vào đơn hàng.</p>`:'<div class="panel empty-state"><span>％</span>Chưa có chương trình khuyến mãi.</div>'}`;
+}
 function dashboardFromBackend(){
   const report=buildReport();
   const statusRows=report.statusCounts.filter(item=>item.count>0);
@@ -257,7 +299,7 @@ function filterTable(query){document.querySelectorAll('.admin-table tbody tr').f
 window.addEventListener('hashchange',renderRoute);loadAdminData();
 document.querySelector('#sidebarToggle').addEventListener('click',()=>document.querySelector('#adminSidebar').classList.toggle('open'));
 document.querySelector('#globalSearch').addEventListener('input',event=>{const search=document.querySelector('#tableSearch');if(search){search.value=event.target.value;filterTable(event.target.value)}});
-document.addEventListener('keydown',event=>{if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();document.querySelector('#globalSearch').focus()}if(event.key==='Escape'){closeProductForm();document.querySelector('#orderModal').hidden=true;document.querySelector('#adminSidebar').classList.remove('open')}});
+document.addEventListener('keydown',event=>{if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();document.querySelector('#globalSearch').focus()}if(event.key==='Escape'){closeProductForm();closeManagementForm();document.querySelector('#orderModal').hidden=true;document.querySelector('#adminSidebar').classList.remove('open')}});
 document.addEventListener('input',event=>{if(event.target.id==='tableSearch')filterTable(event.target.value);const form=event.target.closest('form');if(form&&(form.id==='settingsForm'||form.id==='productForm'))form.dataset.dirty='true'});
 document.addEventListener('submit',async event=>{
   const form=event.target.closest('form[data-payment-action]');
@@ -321,22 +363,87 @@ document.addEventListener('click',async event=>{
   if(action==='add-product'){openProductForm()}
   if(action==='edit-product'){const index=Number(event.target.closest('[data-index]').dataset.index);openProductForm(inventory[index])}
   if(action==='view-order'){const order=orders.find(item=>item.id===event.target.closest('[data-order-id]').dataset.orderId);if(!order){toast('Không tìm thấy đơn hàng.');return}showOrderModal(order);return}
+  if(action==='category-add'||action==='promotion-add'){
+    if(!backendAvailable){toast('Không có kết nối backend để quản lý danh mục và khuyến mãi.');return}
+    openManagementForm(action==='category-add'?'category':'promotion');
+    return;
+  }
+  if(action==='edit-category'){
+    const category=adminCategories.find(item=>item.name===event.target.closest('[data-category-name]').dataset.categoryName);
+    if(category)openManagementForm('category',category);
+    return;
+  }
+  if(action==='edit-promotion'){
+    const promotion=promotions.find(item=>item.id===event.target.closest('[data-promotion-id]').dataset.promotionId);
+    if(promotion)openManagementForm('promotion',promotion);
+    return;
+  }
+  if(action==='delete-category'){
+    const name=event.target.closest('[data-category-name]').dataset.categoryName;
+    if(!window.confirm(`Xóa danh mục "${name}"?`))return;
+    try{
+      await apiRequest(`/categories/${encodeURIComponent(name)}`,{method:'DELETE'});
+      closeManagementForm();
+      const synced=await syncAdminDataAfterMutation();
+      renderRoute();
+      if(synced)toast('Đã xóa danh mục.');
+    }catch(error){toast(`Không xóa được danh mục: ${error.message}`)}
+    return;
+  }
+  if(action==='delete-promotion'){
+    const promotion=promotions.find(item=>item.id===event.target.closest('[data-promotion-id]').dataset.promotionId);
+    if(!promotion){toast('Không tìm thấy chương trình khuyến mãi.');return}
+    if(!window.confirm(`Xóa mã khuyến mãi "${promotion.code}"?`))return;
+    try{
+      await apiRequest(`/promotions/${encodeURIComponent(promotion.id)}`,{method:'DELETE'});
+      const synced=await syncAdminDataAfterMutation();
+      renderRoute();
+      if(synced)toast('Đã xóa chương trình khuyến mãi.');
+    }catch(error){toast(`Không xóa được khuyến mãi: ${error.message}`)}
+    return;
+  }
   if(action==='export')exportCSV();
   if(action==='noop')toast('Phân trang sẽ được bổ sung sau.');
   if(action==='customer-add')toast('Chức năng thêm khách hàng sẽ cần kết nối backend.');
-  if(action==='category-add')toast('Danh mục hiện lấy từ cấu hình sản phẩm cửa hàng.');
-  if(action==='promotion-add')toast('Form tạo khuyến mãi sẽ được kết nối khi có backend.');
   if(action==='settings-tab')toast('Mục này sẽ được bổ sung sau.');
   if(action==='save-settings'){const form=document.querySelector('#settingsForm');if(form){event.preventDefault();const data=Object.fromEntries(new FormData(form));try{if(backendAvailable)storeSettings=await apiRequest('/settings',{method:'PATCH',body:JSON.stringify(data)});else storeSettings={...storeSettings,...data};form.dataset.dirty='false';toast(backendAvailable?'Đã lưu cài đặt lên backend':'Đã lưu cài đặt trong phiên demo')}catch(error){toast(`Không lưu được cài đặt: ${error.message}`)}}}
+});
+document.addEventListener('submit',async event=>{
+  const form=event.target.closest('form[data-management-form]');
+  if(!form)return;
+  event.preventDefault();
+  if(!backendAvailable){toast('Không có kết nối backend để lưu thay đổi.');return}
+  const kind=form.dataset.managementForm;
+  const recordKey=form.dataset.recordKey;
+  const input=Object.fromEntries(new FormData(form));
+  const isEditing=Boolean(recordKey);
+  const path=kind==='category'
+    ?isEditing?`/categories/${encodeURIComponent(recordKey)}`:'/categories'
+    :isEditing?`/promotions/${encodeURIComponent(recordKey)}`:'/promotions';
+  const button=form.querySelector('button[type="submit"]');
+  button.disabled=true;
+  button.textContent='Đang lưu...';
+  try{
+    await apiRequest(path,{method:isEditing?'PATCH':'POST',body:JSON.stringify(input)});
+    closeManagementForm();
+    const synced=await syncAdminDataAfterMutation();
+    renderRoute();
+    if(synced)toast(kind==='category'?'Đã lưu danh mục.':'Đã lưu chương trình khuyến mãi.');
+  }catch(error){
+    toast(`Không lưu được thay đổi: ${error.message}`);
+    button.disabled=false;
+    button.textContent=isEditing?'Lưu thay đổi':'Tạo mới';
+  }
 });
 document.querySelectorAll('[data-close-modal]').forEach(button=>button.addEventListener('click',closeProductForm));
 document.querySelector('#productModal').addEventListener('click',event=>{if(event.target.id==='productModal')closeProductForm()});
 document.querySelector('#orderModalClose').addEventListener('click',()=>{document.querySelector('#orderModal').hidden=true});
 document.querySelector('#orderModal').addEventListener('click',event=>{if(event.target.id==='orderModal')event.currentTarget.hidden=true});
+document.querySelector('#managementModal').addEventListener('click',event=>{if(event.target.id==='managementModal'||event.target.closest('[data-close-management]'))closeManagementForm()});
 document.querySelector('#productForm').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget;if(!form.reportValidity())return;if(!backendAvailable){toast('Không có kết nối backend để lưu sản phẩm.');return}const data=new FormData(form);const input={name:String(data.get('name')).trim(),category:data.get('category'),price:Number(data.get('price')),stock:Number(data.get('stock')),status:data.get('status'),emoji:data.get('emoji')||'📦',...(editingProductUpdatedAt?{updatedAt:editingProductUpdatedAt}:{})};try{const product=await apiRequest(editingProductId?`/products/${encodeURIComponent(editingProductId)}`:'/products',{method:editingProductId?'PATCH':'POST',body:JSON.stringify(input)});if(editingProductId){const index=inventory.findIndex(item=>item.id===editingProductId);if(index>=0)inventory[index]=product}else inventory.unshift(product);closeProductForm();renderRoute();toast('Đã lưu sản phẩm lên cửa hàng')}catch(error){toast(`Không lưu được sản phẩm: ${error.message}`)}});
 
 setInterval(async()=>{
-  if(!backendAvailable||document.hidden||!document.querySelector('#productModal').hidden||document.querySelector('form[data-dirty="true"]')||document.activeElement?.matches('input,select,textarea'))return;
+  if(!backendAvailable||document.hidden||!document.querySelector('#productModal').hidden||!document.querySelector('#managementModal').hidden||document.querySelector('form[data-dirty="true"]')||document.activeElement?.matches('input,select,textarea'))return;
   const previous=JSON.stringify({customers,orders,inventory,promotions,summary,salesTrend,channels,bestSellers,adminCategories,storeSettings});
   try{
     applyDatabase(await apiRequest('/bootstrap'));
