@@ -54,7 +54,7 @@
     <form class="admin-modal" id="productForm">
       <div class="modal-head"><div><span class="page-eyebrow">KHO SẢN PHẨM</span><h2>Thêm sản phẩm mới</h2></div><button type="button" class="modal-close" data-close-modal aria-label="Đóng">×</button></div>
       <label>Tên sản phẩm<input name="name" required placeholder="Nhập tên sản phẩm" /></label>
-      <div class="form-row"><label>Danh mục<select name="category"><option>Điện thoại, Tablet</option><option>Laptop</option><option>Âm thanh, tai nghe</option><option>Đồng hồ, camera</option><option>Phụ kiện</option><option>PC, màn hình</option><option>Tivi, điện máy</option></select></label><label>Giá bán (₫)<input name="price" type="number" min="1" required placeholder="19990000" /></label></div>
+      <div class="form-row"><label>Danh mục<select name="category"><option>Điện thoại, Tablet</option><option>Laptop</option><option>Âm thanh, tai nghe</option><option>Đồng hồ, camera</option><option>Phụ kiện</option><option>PC, màn hình</option><option>Tivi, điện máy</option></select></label><label>Giá bán (₫)<input name="price" type="number" min="1" max="9007199254740991" step="1" required placeholder="19990000" /></label></div>
       <div class="form-row"><label>Tồn kho<input name="stock" type="number" min="0" step="1" value="10" required /></label><label>Trạng thái<select name="status"><option value="active">Đang kinh doanh</option><option value="inactive">Ngừng kinh doanh</option></select></label></div>
       <label>Biểu tượng<input name="emoji" maxlength="4" value="📱" /></label>
       <div class="modal-actions"><button type="button" class="button-quiet" data-close-modal>Hủy</button><button class="button-primary">Lưu sản phẩm</button></div>

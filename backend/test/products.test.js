@@ -144,12 +144,22 @@ test('product edits and order lifecycle preserve inventory across cancellation a
 
   for (const invalidProduct of [
     { name: 'Giá sai', category: 'Laptop', price: 0, stock: 1 },
+    { name: 'Giá lẻ', category: 'Laptop', price: 1000.5, stock: 1 },
+    { name: 'Giá quá lớn', category: 'Laptop', price: Number.MAX_SAFE_INTEGER + 1, stock: 1 },
     { name: 'Kho sai', category: 'Laptop', price: 1000, stock: 1.5 }
   ]) {
     const invalid = await request('/api/admin/products', { method: 'POST', body: invalidProduct });
     assert.equal(invalid.response.status, 400);
     assert.equal(invalid.result.error.code, 'VALIDATION_ERROR');
   }
+  const invalidPriceUpdate = await request(`/api/admin/products/${encodeURIComponent(product.id)}`, {
+    method: 'PATCH',
+    body: { price: 1000.5 }
+  });
+  assert.equal(invalidPriceUpdate.response.status, 400);
+  assert.equal(invalidPriceUpdate.result.error.code, 'VALIDATION_ERROR');
+  const unchangedAfterInvalidPrice = await request('/api/admin/products');
+  assert.equal(unchangedAfterInvalidPrice.result.data.find(item => item.id === product.id).price, product.price);
 
   const listed = await request('/api/products?search=ki%E1%BB%83m%20th%E1%BB%AD%20api');
   assert.equal(listed.result.data.items.some(item => item.id === product.id), true);

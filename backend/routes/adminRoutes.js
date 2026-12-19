@@ -50,7 +50,9 @@ function productInput(input, existing) {
 
   if (!name || name.length > 160) throw new HttpError(400, 'VALIDATION_ERROR', 'Tên sản phẩm là bắt buộc và không quá 160 ký tự.');
   if (!category || category.length > 80) throw new HttpError(400, 'VALIDATION_ERROR', 'Danh mục là bắt buộc và không quá 80 ký tự.');
-  if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0) throw new HttpError(400, 'VALIDATION_ERROR', 'Giá sản phẩm phải là số lớn hơn 0.');
+  if (typeof price !== 'number' || !Number.isSafeInteger(price) || price <= 0) {
+    throw new HttpError(400, 'VALIDATION_ERROR', 'Giá sản phẩm phải là số nguyên dương an toàn.');
+  }
   if (typeof stock !== 'number' || !Number.isSafeInteger(stock) || stock < 0) throw new HttpError(400, 'VALIDATION_ERROR', 'Tồn kho phải là số nguyên không âm.');
   if (!['active', 'inactive'].includes(status)) throw new HttpError(400, 'VALIDATION_ERROR', 'Trạng thái sản phẩm không hợp lệ.');
 
