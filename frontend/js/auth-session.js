@@ -45,6 +45,11 @@ export function getCachedAuthUserId() {
   return storage.getItem(USER_ID_KEY) || '';
 }
 
+export function isAdminSession() {
+  const storage = getTokenStorage();
+  return Boolean(getAuthToken() && storage?.getItem(SESSION_KEY) === '1');
+}
+
 function emitAuthChange() {
   window.dispatchEvent(new Event('techzone:auth-change'));
 }
