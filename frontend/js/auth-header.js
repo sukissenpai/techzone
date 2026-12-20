@@ -14,6 +14,7 @@ if (accountLabel) {
         userName
       );
       accountLink.setAttribute('aria-label', `Tài khoản của ${name}`);
+      accountLink.href = 'account.html';
       return;
     }
 
@@ -25,6 +26,7 @@ if (accountLabel) {
     accountName.textContent = 'Tài khoản';
     accountLabel.append(accountName);
     accountLink.removeAttribute('aria-label');
+    accountLink.href = 'auth.html';
   }
 
   async function updateAccountLabel() {

@@ -24,7 +24,7 @@ TMDT_FINAL/
 │   ├── cart.html               # Giỏ hàng
 │   ├── checkout.html           # Tạo đơn và chọn phương thức thanh toán
 │   ├── saved-products.html     # Yêu thích và so sánh
-│   ├── order-tracking.html     # Tra cứu đơn và lịch sử mua hàng
+│   ├── account.html            # Thông tin cá nhân và lịch sử mua hàng
 │   ├── auth.html                # Đăng nhập / đăng ký tài khoản
 │   ├── admin.html               # Giao diện quản trị
 │   ├── about.html, stores.html, customer-service.html,
@@ -74,8 +74,8 @@ Mở `http://127.0.0.1:3000`. Live Server có thể dùng để xem giao diện 
 | Giỏ hàng | `frontend/cart.html` | Thêm, xóa, tăng giảm số lượng sản phẩm; lưu trong trình duyệt |
 | Thanh toán | `frontend/checkout.html` | Báo giá và tạo đơn qua API; hỗ trợ COD, VietQR và VNPay Sandbox khi đã cấu hình |
 | Yêu thích và so sánh | `frontend/saved-products.html` | Danh sách yêu thích; bảng so sánh từ 2 đến 4 sản phẩm |
-| Tra cứu đơn hàng | `frontend/order-tracking.html` | Tra cứu đơn qua API bằng mã đơn và số điện thoại |
-| Tài khoản | `frontend/auth.html` | Đăng nhập và đăng ký qua API |
+| Tài khoản | `frontend/account.html` | Thông tin cá nhân, lịch sử và chi tiết đơn hàng |
+| Đăng nhập / đăng ký | `frontend/auth.html` | Đăng nhập và đăng ký qua API |
 | Quản trị | `frontend/admin.html` | Dashboard và quản lý dữ liệu qua API |
 | Cửa hàng gần bạn | `frontend/stores.html` | Danh sách địa điểm minh họa |
 | Hỗ trợ | `frontend/customer-service.html` | Trung tâm hỗ trợ và biểu mẫu demo |

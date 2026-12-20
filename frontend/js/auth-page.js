@@ -42,16 +42,17 @@ function redirectAfterLogin(user) {
     return true;
   }
   const destinations = {
+    account: 'account.html',
     cart: 'cart.html',
     checkout: 'checkout.html',
-    'order-tracking': 'order-tracking.html?tab=history',
+    'order-tracking': 'account.html',
     favorites: 'saved-products.html?tab=favorites'
   };
   if (destinations[nextPage]) {
     location.href = destinations[nextPage];
     return true;
   }
-  location.href = 'index.html';
+  location.href = 'account.html';
   return true;
 }
 
@@ -199,7 +200,7 @@ async function restoreSession() {
   try {
     const user = await request('/auth/me', { headers: { Authorization: `Bearer ${token}` } });
     storeAuthUser(user);
-    completeLogin(user, user.role === 'admin' || Boolean(nextPage));
+    completeLogin(user);
   } catch (error) {
     if (/phiên đăng nhập|token|tài khoản/i.test(error.message)) clearAuthToken();
     else toast(`Không thể xác minh phiên đăng nhập: ${error.message}`);

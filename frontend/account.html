@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#8060b4" />
+  <title>Tài khoản của tôi | TechZone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+  <link rel="stylesheet" href="css/pages.css" />
+  <link rel="stylesheet" href="css/account.css" />
+  <link rel="stylesheet" href="css/floating-actions.css" />
+  <link rel="stylesheet" href="css/motion.css" />
+  <link rel="stylesheet" href="css/snowfall.css" />
+  <link rel="stylesheet" href="css/interaction-hover.css" />
+</head>
+<body>
+  <div class="topline"><div class="container topline-inner"><span>✦ Ưu đãi cuối tuần · Giá tốt mỗi ngày</span><div><a href="customer-service.html">Hỗ trợ khách hàng</a></div></div></div>
+  <header class="site-header"><div class="container header-main">
+    <a class="brand" href="index.html"><span class="brand-icon">T</span><span>tech<span>zone</span><small>TECHNOLOGY STORE</small></span></a>
+    <form class="search" action="products.html"><input name="q" type="search" placeholder="Bạn muốn tìm sản phẩm nào?" /><button aria-label="Tìm kiếm">⌕</button></form>
+    <a class="head-link" href="stores.html"><span class="head-icon">⌖</span><span>Cửa hàng<br /><b>gần bạn</b></span></a>
+    <a class="head-link" href="account.html"><span class="head-icon">♙</span><span>Tài khoản<br /><b id="headerAccountName">Của tôi</b></span></a>
+    <a class="head-link cart" href="cart.html"><span class="head-icon">🛍<em id="cartCount">0</em></span><span>Giỏ<br /><b>hàng</b></span></a>
+  </div><nav class="container quick-nav"><a href="index.html#deals">⚡ Deal sốc mỗi ngày</a><a href="products.html?category=Tất%20cả">Sản phẩm</a><a href="account.html">Đơn hàng của tôi</a><a href="customer-service.html">Chăm sóc khách hàng</a></nav></header>
+  <main class="container account-page">
+    <div class="breadcrumb"><a href="index.html">Trang chủ</a><span>›</span><b>Tài khoản của tôi</b></div>
+    <header class="account-welcome"><div><span class="section-kicker">KHU VỰC THÀNH VIÊN</span><h1 id="welcomeTitle">Tài khoản của tôi</h1><p>Quản lý thông tin cá nhân và theo dõi các đơn hàng của bạn.</p></div><button id="logoutButton" class="account-logout" type="button">Đăng xuất</button></header>
+    <div class="account-layout">
+      <aside class="account-sidebar"><div class="account-user"><div class="account-avatar" id="accountAvatar">T</div><div><b id="sidebarName">Đang tải...</b><small id="sidebarEmail"></small></div></div><nav aria-label="Mục tài khoản"><button class="active" type="button" data-account-tab="overview">Tổng quan tài khoản</button><button type="button" data-account-tab="profile">Thông tin cá nhân</button><button type="button" data-account-tab="orders">Lịch sử mua hàng</button></nav></aside>
+      <section class="account-content">
+        <div class="account-panel" data-account-panel="overview">
+          <div class="account-panel-heading"><div><h2>Tổng quan</h2><p>Thông tin tài khoản và các đơn hàng gần đây.</p></div></div>
+          <div class="account-summary-grid"><article class="account-info-card"><span class="account-card-icon">♙</span><div><small>Thông tin cá nhân</small><b id="summaryName">Đang tải...</b><span id="summaryContact"></span></div><button type="button" data-open-account-tab="profile">Chi tiết</button></article><article class="account-info-card"><span class="account-card-icon">▤</span><div><small>Đơn hàng đã đặt</small><b id="orderCount">—</b><span>Theo dõi trạng thái và thanh toán</span></div><button type="button" data-open-account-tab="orders">Xem đơn</button></article></div>
+          <div class="account-section-title"><h2>Đơn hàng gần đây</h2><button type="button" data-open-account-tab="orders">Xem tất cả →</button></div><div id="recentOrders" class="account-order-list" aria-live="polite"><div class="account-loading">Đang tải đơn hàng…</div></div>
+        </div>
+        <div class="account-panel" data-account-panel="profile" hidden><div class="account-panel-heading"><div><h2>Thông tin cá nhân</h2><p>Thông tin đăng ký trong tài khoản TechZone.</p></div></div><div class="profile-grid"><label>Họ và tên<input id="profileName" readonly /></label><label>Email<input id="profileEmail" readonly /></label><label>Số điện thoại<input id="profilePhone" readonly /></label><label>Mã thành viên<input id="profileId" readonly /></label></div><p class="account-note">Muốn thay đổi thông tin? Hãy liên hệ <a href="customer-service.html">chăm sóc khách hàng</a>.</p></div>
+        <div class="account-panel" data-account-panel="orders" hidden><div class="account-panel-heading"><div><h2>Lịch sử mua hàng</h2><p>Chọn một đơn hàng để xem sản phẩm, thanh toán và thông tin nhận hàng.</p></div></div><div class="account-order-filters" role="tablist" aria-label="Lọc đơn hàng"><button class="active" type="button" data-order-filter="all">Tất cả</button><button type="button" data-order-filter="pending">Đang xử lý</button><button type="button" data-order-filter="done">Đã hoàn tất</button><button type="button" data-order-filter="cancelled">Đã hủy</button></div><div id="allOrders" class="account-order-list" aria-live="polite"><div class="account-loading">Đang tải đơn hàng…</div></div></div>
+      </section>
+    </div>
+  </main>
+  <footer class="page-footer"><div class="container"><a href="index.html">← Quay lại TechZone</a><span>© 2026 TechZone · Tài khoản của tôi</span></div></footer>
+  <div class="toast" id="toast" role="status"></div>
+  <script type="module" src="js/account-page.js"></script><script type="module" src="js/floating-actions.js"></script><script type="module" src="js/motion.js"></script><script src="js/snowfall.js" defer></script><div class="snowfall-layer" aria-hidden="true"></div>
+</body>
+</html>
