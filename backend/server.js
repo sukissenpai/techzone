@@ -7,6 +7,7 @@ import { handleProducts } from './routes/productRoutes.js';
 import { handleAuth } from './routes/authRoutes.js';
 import { handleOrders } from './routes/orderRoutes.js';
 import { handleAdmin } from './routes/adminRoutes.js';
+import { handleReviews } from './routes/reviewRoutes.js';
 import { initializeDatabase } from './utils/db.js';
 import { loadEnv } from './utils/env.js';
 import { expirePendingPayments, handlePayments } from './controllers/paymentController.js';
@@ -90,6 +91,7 @@ const server = createServer(async (req, res) => {
     if (await handleAuth(req, res, path) !== false) return;
     if (await handleProducts(req, res, path) !== false) return;
     if (await handleOrders(req, res, path) !== false) return;
+    if (await handleReviews(req, res, path) !== false) return;
     if (await handleAdmin(req, res, path) !== false) return;
     if (await serveFrontend(req, res, path)) return;
     throw new HttpError(404, 'API_NOT_FOUND', 'Không tìm thấy API.');
