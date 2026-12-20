@@ -37,7 +37,7 @@ const megaCategories = document.querySelector('#megaCategories');
 const megaContent = document.querySelector('#megaContent');
 const menuItems = [
   {name:'Deal sốc mỗi ngày',icon:'⚡',kind:'category',category:'Khuyến mãi'},
-  ...categories.map(category => ({...category,kind:'category'})),
+  ...categories.map(category => ({...category,kind:'category',category:category.name})),
   {name:'Tin công nghệ',icon:'▤',kind:'news'}
 ];
 const newsItems = [

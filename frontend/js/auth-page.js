@@ -1,4 +1,4 @@
-import { clearAuthToken, getAuthToken, storeAuthToken, storeAuthUser } from './auth-session.js';
+import { clearAuthToken, getAuthToken, isGuestPreview, storeAuthToken, storeAuthUser } from './auth-session.js';
 import { addToCart, consumePendingCartAdd, toast } from './cart.js';
 
 const API_BASE = '/api';
@@ -8,8 +8,13 @@ const registerForm = document.querySelector('#registerForm');
 const accountState = document.querySelector('#accountState');
 const googleSignIn = document.querySelector('#googleSignIn');
 const googleStatus = document.querySelector('#googleStatus');
+const rememberLabel = loginForm.querySelector('input[name="remember"]')?.closest('label');
 const query = new URLSearchParams(location.search);
 const nextPage = query.get('next');
+
+if (isGuestPreview() && rememberLabel) {
+  rememberLabel.lastChild.textContent = ' Ghi nhớ trong tab này';
+}
 
 if (query.get('logout') === '1') clearAuthToken();
 
@@ -139,10 +144,10 @@ loginForm.addEventListener('submit', async event => {
       body: JSON.stringify({
         identity: String(data.get('identity')).trim(),
         password: String(data.get('password')),
-        remember: data.get('remember') === 'on'
+        remember: data.get('remember') === 'on' && !isGuestPreview()
       })
     });
-    const remember = data.get('remember') === 'on';
+    const remember = data.get('remember') === 'on' && !isGuestPreview();
     storeAuthToken(result.token, remember, result.user);
     completeLogin(result.user);
     toast(`Đăng nhập thành công. Xin chào ${result.user.name}.`);

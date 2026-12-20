@@ -1,12 +1,22 @@
 const TOKEN_KEY = 'techzone-auth-token';
 const TOKEN_EXPIRY_KEY = 'techzone-auth-expires-at';
 const USER_NAME_KEY = 'techzone-auth-user-name';
+const USER_ID_KEY = 'techzone-auth-user-id';
 const SESSION_KEY = 'techzone-admin-session';
+const GUEST_PREVIEW_KEY = 'techzone-guest-preview';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const REMEMBERED_SESSION_DAYS = 30;
 const API_BASE = '/api';
 
+export function isGuestPreview() {
+  if (new URLSearchParams(location.search).get('guestPreview') === '1') {
+    sessionStorage.setItem(GUEST_PREVIEW_KEY, '1');
+  }
+  return sessionStorage.getItem(GUEST_PREVIEW_KEY) === '1';
+}
+
 function getTokenStorage() {
+  if (isGuestPreview()) return sessionStorage.getItem(TOKEN_KEY) ? sessionStorage : null;
   if (sessionStorage.getItem(TOKEN_KEY)) return sessionStorage;
   if (localStorage.getItem(TOKEN_KEY)) return localStorage;
   return null;
@@ -29,6 +39,12 @@ export function getCachedAuthName() {
   return storage.getItem(USER_NAME_KEY) || '';
 }
 
+export function getCachedAuthUserId() {
+  const storage = getTokenStorage();
+  if (!getAuthToken() || !storage) return '';
+  return storage.getItem(USER_ID_KEY) || '';
+}
+
 function emitAuthChange() {
   window.dispatchEvent(new Event('techzone:auth-change'));
 }
@@ -37,6 +53,7 @@ export function storeAuthUser(user) {
   const storage = getTokenStorage();
   if (!storage || !user) return;
   storage.setItem(USER_NAME_KEY, user.name || '');
+  storage.setItem(USER_ID_KEY, user.id || '');
   storage.setItem(SESSION_KEY, user.role === 'admin' ? '1' : '0');
 }
 
@@ -49,6 +66,7 @@ export async function getCurrentUser() {
     signal: AbortSignal.timeout(8000)
   });
   const result = await response.json();
+  if (getAuthToken() !== token) return null;
   if (response.status === 401) {
     clearAuthToken();
     return null;
@@ -60,8 +78,9 @@ export async function getCurrentUser() {
 
 export function storeAuthToken(token, remember = false, user = null) {
   clearStoredAuth();
-  const storage = remember ? localStorage : sessionStorage;
-  const expiresAt = Date.now() + (remember ? REMEMBERED_SESSION_DAYS * DAY_MS : DAY_MS);
+  const canRememberAcrossTabs = remember && !isGuestPreview();
+  const storage = canRememberAcrossTabs ? localStorage : sessionStorage;
+  const expiresAt = Date.now() + (canRememberAcrossTabs ? REMEMBERED_SESSION_DAYS * DAY_MS : DAY_MS);
   storage.setItem(TOKEN_KEY, token);
   storage.setItem(TOKEN_EXPIRY_KEY, String(expiresAt));
   storeAuthUser(user);
@@ -69,14 +88,14 @@ export function storeAuthToken(token, remember = false, user = null) {
 }
 
 function clearStoredAuth() {
-  sessionStorage.removeItem(TOKEN_KEY);
-  sessionStorage.removeItem(TOKEN_EXPIRY_KEY);
-  sessionStorage.removeItem(USER_NAME_KEY);
-  sessionStorage.removeItem(SESSION_KEY);
-  localStorage.removeItem(TOKEN_KEY);
-  localStorage.removeItem(TOKEN_EXPIRY_KEY);
-  localStorage.removeItem(USER_NAME_KEY);
-  localStorage.removeItem(SESSION_KEY);
+  const storages = isGuestPreview() ? [sessionStorage] : [sessionStorage, localStorage];
+  for (const storage of storages) {
+    storage.removeItem(TOKEN_KEY);
+    storage.removeItem(TOKEN_EXPIRY_KEY);
+    storage.removeItem(USER_NAME_KEY);
+    storage.removeItem(USER_ID_KEY);
+    storage.removeItem(SESSION_KEY);
+  }
 }
 
 export function clearAuthToken() {
