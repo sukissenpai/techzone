@@ -1,3 +1,5 @@
+import './auth-header.js';
+
 const revealSelector = '.hero-layout,.service-strip,.category-section,.deal-section,.brand-banner,.best-section,.review-section,.news-section,.info-hero,.info-section,.info-steps,.info-step-grid,.info-cta,.info-help,.support-hero,.support-shortcuts,.support-columns,.listing-heading,.listing-layout,.stores-heading,.store-tools,.store-layout,.auth-layout,.cart-layout,.article-grid,.article-detail,.product-card,.category-card,.info-card,.article-card,.store-card,.review-card,.job-list article';
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let observer;

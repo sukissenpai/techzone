@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { once } from 'node:events';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,6 +11,7 @@ import test, { after, before } from 'node:test';
 const backendDirectory = fileURLToPath(new URL('../', import.meta.url));
 const token = 'integration-test-admin-token';
 const customerToken = 'integration-test-customer-token';
+const legacyToken = 'integration-test-legacy-token';
 let baseUrl;
 let databaseDirectory;
 let databasePath;
@@ -54,8 +55,9 @@ before(async () => {
       { id: 'google-only-test', role: 'customer', email: 'google-only@example.test', provider: 'google' }
     ],
     sessions: [
-      { token, userId: 'admin-test', expiresAt: Date.now() + 60_000 },
-      { token: customerToken, userId: 'customer-test', expiresAt: Date.now() + 60_000 }
+      { token, userId: 'admin-test', createdAt: Date.now(), remember: false, expiresAt: Date.now() + 60_000 },
+      { token: customerToken, userId: 'customer-test', createdAt: Date.now(), remember: false, expiresAt: Date.now() + 60_000 },
+      { token: legacyToken, userId: 'admin-test', expiresAt: Date.now() + 5 * 24 * 60 * 60 * 1000 }
     ]
   }));
   const port = await unusedPort();
@@ -99,6 +101,9 @@ after(async () => {
 });
 
 test('a registered staff member can be granted shared admin access', async () => {
+  const legacySession = await request('/api/auth/me', { authToken: legacyToken });
+  assert.equal(legacySession.response.status, 401);
+
   const email = 'admin-two@example.test';
   for (const [invalidEmail, invalidPhone, password] of [
     ['weak-password@example.test', '0909876542', 'short-pass1'],
@@ -134,8 +139,24 @@ test('a registered staff member can be granted shared admin access', async () =>
   });
   assert.equal(login.response.status, 200);
   assert.equal(login.result.data.user.role, 'admin');
+  let testDb = JSON.parse(await readFile(databasePath, 'utf8'));
+  let loginSession = testDb.sessions.find(session => session.token === login.result.data.token);
+  assert.ok(loginSession.expiresAt - Date.now() > 23 * 60 * 60 * 1000);
+  assert.ok(loginSession.expiresAt - Date.now() <= 24 * 60 * 60 * 1000);
   const adminProducts = await request('/api/admin/products', { authToken: login.result.data.token });
   assert.equal(adminProducts.response.status, 200);
+
+  const rememberedLogin = await request('/api/auth/login', {
+    method: 'POST',
+    authenticated: false,
+    body: { email, password: 'Password@123', remember: true }
+  });
+  assert.equal(rememberedLogin.response.status, 200);
+  testDb = JSON.parse(await readFile(databasePath, 'utf8'));
+  loginSession = testDb.sessions.find(session => session.token === rememberedLogin.result.data.token);
+  assert.equal(loginSession.remember, true);
+  assert.ok(loginSession.expiresAt - Date.now() > 29 * 24 * 60 * 60 * 1000);
+  assert.ok(loginSession.expiresAt - Date.now() <= 30 * 24 * 60 * 60 * 1000);
 
   for (let attempt = 0; attempt < 5; attempt++) {
     const failedLogin = await request('/api/auth/login', {

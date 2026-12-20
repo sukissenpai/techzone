@@ -1,4 +1,4 @@
-import { clearAuthToken, getAuthToken, storeAuthToken } from './auth-session.js';
+import { clearAuthToken, getAuthToken, storeAuthToken, storeAuthUser } from './auth-session.js';
 import { addToCart, consumePendingCartAdd, toast } from './cart.js';
 
 const API_BASE = '/api';
@@ -103,8 +103,7 @@ async function initializeGoogleSignIn() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ credential: response.credential })
           });
-          storeAuthToken(result.token);
-          sessionStorage.setItem('techzone-admin-session', result.user.role === 'admin' ? '1' : '0');
+          storeAuthToken(result.token, false, result.user);
           completeLogin(result.user);
           toast(`Đăng nhập thành công. Xin chào ${result.user.name}.`);
         } catch (error) {
@@ -138,11 +137,12 @@ loginForm.addEventListener('submit', async event => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         identity: String(data.get('identity')).trim(),
-        password: String(data.get('password'))
+        password: String(data.get('password')),
+        remember: data.get('remember') === 'on'
       })
     });
-    storeAuthToken(result.token, data.get('remember') === 'on');
-    sessionStorage.setItem('techzone-admin-session', result.user.role === 'admin' ? '1' : '0');
+    const remember = data.get('remember') === 'on';
+    storeAuthToken(result.token, remember, result.user);
     completeLogin(result.user);
     toast(`Đăng nhập thành công. Xin chào ${result.user.name}.`);
   } catch (error) {
@@ -165,8 +165,7 @@ registerForm.addEventListener('submit', async event => {
         password: String(data.get('password'))
       })
     });
-    storeAuthToken(result.token);
-    sessionStorage.setItem('techzone-admin-session', '0');
+    storeAuthToken(result.token, false, result.user);
     completeLogin(result.user);
     registerForm.reset();
     toast('Tạo tài khoản thành công và đã đăng nhập.');
@@ -199,7 +198,7 @@ async function restoreSession() {
   if (!token) return;
   try {
     const user = await request('/auth/me', { headers: { Authorization: `Bearer ${token}` } });
-    sessionStorage.setItem('techzone-admin-session', user.role === 'admin' ? '1' : '0');
+    storeAuthUser(user);
     completeLogin(user, user.role === 'admin' || Boolean(nextPage));
   } catch (error) {
     if (/phiên đăng nhập|token|tài khoản/i.test(error.message)) clearAuthToken();

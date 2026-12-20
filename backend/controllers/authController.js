@@ -8,6 +8,8 @@ const PASSWORD_MAX_LENGTH = 128;
 const LOGIN_FAILURE_LIMIT = 5;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_LOCKOUT_MS = 15 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const REMEMBERED_SESSION_DAYS = 30;
 
 function normalizePhone(phone) {
   const digits = phone.replace(/\D/g, '');
@@ -62,11 +64,18 @@ function recordFailedLogin(db, keys, now) {
   return true;
 }
 
-export function createSession(db, user) {
+export function createSession(db, user, remember = false) {
   const token = randomBytes(32).toString('hex');
+  const createdAt = Date.now();
   db.sessions ||= [];
-  db.sessions = db.sessions.filter(item => item.expiresAt > Date.now());
-  db.sessions.push({ token, userId: user.id, expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000 });
+  db.sessions = db.sessions.filter(item => item.expiresAt > createdAt);
+  db.sessions.push({
+    token,
+    userId: user.id,
+    createdAt,
+    remember,
+    expiresAt: createdAt + (remember ? REMEMBERED_SESSION_DAYS * DAY_MS : DAY_MS)
+  });
   return token;
 }
 
@@ -142,7 +151,7 @@ export async function login(req, res, db) {
     for (const key of attemptKeys) delete current.authLoginAttempts[key];
     const currentUser = (current.users || []).find(item => item.id === user.id);
     if (!currentUser) throw new HttpError(401, 'USER_NOT_FOUND', 'Không tìm thấy tài khoản.');
-    token = createSession(current, currentUser);
+    token = createSession(current, currentUser, req.body.remember === true);
   });
   const { passwordHash, passwordSalt, ...publicUser } = user;
   sendSuccess(res, 200, { token, user: publicUser });
