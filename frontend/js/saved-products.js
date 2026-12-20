@@ -1,12 +1,47 @@
 import { products, productCard, money } from './catalog.js';
 import { toast } from './cart.js';
-import { getAuthToken } from './auth-session.js';
+import { getAuthToken, getCachedAuthUserId, getCurrentUser } from './auth-session.js';
 
 const WISHLIST_KEY = 'techzone-wishlist-v1';
+const WISHLIST_PREFIX = `${WISHLIST_KEY}:`;
 const COMPARE_KEY = 'techzone-compare-v1';
 const read = key => { try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; } };
 const write = (key, value) => localStorage.setItem(key, JSON.stringify(value));
 const savedProducts = ids => ids.map(id => products.find(product => product.id === id)).filter(Boolean);
+let wishlistUserId = getCachedAuthUserId();
+let resolvingWishlistUser = null;
+
+async function ensureWishlistUser() {
+  if (wishlistUserId) return wishlistUserId;
+  if (!getAuthToken()) return '';
+  if (!resolvingWishlistUser) {
+    const token = getAuthToken();
+    resolvingWishlistUser = getCurrentUser().then(user => {
+      if (getAuthToken() === token) wishlistUserId = user?.id || '';
+      return wishlistUserId;
+    });
+  }
+  const request = resolvingWishlistUser;
+  try {
+    return await request;
+  } finally {
+    if (resolvingWishlistUser === request) resolvingWishlistUser = null;
+  }
+}
+
+function readWishlist() {
+  if (!wishlistUserId) return [];
+  const key = `${WISHLIST_PREFIX}${wishlistUserId}`;
+  if (localStorage.getItem(key) === null && localStorage.getItem(WISHLIST_KEY) !== null) {
+    write(key, read(WISHLIST_KEY));
+    localStorage.removeItem(WISHLIST_KEY);
+  }
+  return read(key);
+}
+
+function writeWishlist(ids) {
+  if (wishlistUserId) write(`${WISHLIST_PREFIX}${wishlistUserId}`, ids);
+}
 
 function renderCompareTray(ids) {
   let tray = document.querySelector('#compareTray');
@@ -23,7 +58,7 @@ function renderCompareTray(ids) {
 }
 
 function syncButtons() {
-  const wishlist = read(WISHLIST_KEY), compare = read(COMPARE_KEY);
+  const wishlist = readWishlist(), compare = read(COMPARE_KEY);
   document.querySelectorAll('[data-wishlist]').forEach(button => {
     const active = wishlist.includes(button.dataset.wishlist);
     button.classList.toggle('is-active', active);
@@ -49,7 +84,7 @@ function syncButtons() {
   renderCompareTray(compare);
 }
 
-document.addEventListener('click', event => {
+document.addEventListener('click', async event => {
   if (event.target.closest('[data-clear-compare]')) {
     write(COMPARE_KEY, []);
     syncButtons();
@@ -67,8 +102,17 @@ document.addEventListener('click', event => {
     return;
   }
   if (favorite) {
-    const id = favorite.dataset.wishlist, ids = read(WISHLIST_KEY), exists = ids.includes(id);
-    write(WISHLIST_KEY, exists ? ids.filter(item => item !== id) : [...ids, id]);
+    try {
+      if (!await ensureWishlistUser()) {
+        toast('Không thể xác định tài khoản để lưu yêu thích. Vui lòng đăng nhập lại.');
+        return;
+      }
+    } catch (error) {
+      toast(`Không thể xác minh tài khoản: ${error.message}`);
+      return;
+    }
+    const id = favorite.dataset.wishlist, ids = readWishlist(), exists = ids.includes(id);
+    writeWishlist(exists ? ids.filter(item => item !== id) : [...ids, id]);
     toast(exists ? 'Đã xóa khỏi danh sách yêu thích.' : 'Đã thêm vào danh sách yêu thích.');
   } else {
     const id = comparison.dataset.compare, ids = read(COMPARE_KEY), exists = ids.includes(id);
@@ -88,7 +132,7 @@ const savedRoot = document.querySelector('#savedProductsRoot');
 if (savedRoot) {
   let activeTab = new URLSearchParams(location.search).get('tab') === 'compare' ? 'compare' : 'favorites';
   function renderSaved() {
-    const favorites = savedProducts(read(WISHLIST_KEY));
+    const favorites = savedProducts(readWishlist());
     const compared = savedProducts(read(COMPARE_KEY));
     const tabs = `<div class="saved-tabs" role="tablist"><button type="button" data-saved-tab="favorites" class="${activeTab==='favorites'?'active':''}">Yêu thích <span>${favorites.length}</span></button><button type="button" data-saved-tab="compare" class="${activeTab==='compare'?'active':''}">So sánh <span>${compared.length}</span></button></div>`;
     if (activeTab === 'favorites') {
@@ -114,6 +158,30 @@ if (savedRoot) {
   renderSaved();
 }
 
-window.addEventListener('storage', syncButtons);
+window.addEventListener('storage', event => {
+  if (event.key === 'techzone-auth-token') {
+    wishlistUserId = '';
+    resolvingWishlistUser = null;
+    ensureWishlistUser().then(() => {
+      syncButtons();
+      document.dispatchEvent(new CustomEvent('techzone:saved-change'));
+    }).catch(error => console.error('Không thể xác minh tài khoản yêu thích.', error));
+    return;
+  }
+  syncButtons();
+  document.dispatchEvent(new CustomEvent('techzone:saved-change'));
+});
+window.addEventListener('techzone:auth-change', () => {
+  wishlistUserId = getCachedAuthUserId();
+  resolvingWishlistUser = null;
+  ensureWishlistUser().then(() => {
+    syncButtons();
+    document.dispatchEvent(new CustomEvent('techzone:saved-change'));
+  }).catch(error => console.error('Không thể xác minh tài khoản yêu thích.', error));
+});
 document.addEventListener('techzone:products-rendered', syncButtons);
 syncButtons();
+ensureWishlistUser().then(() => {
+  syncButtons();
+  document.dispatchEvent(new CustomEvent('techzone:saved-change'));
+}).catch(error => console.error('Không thể xác minh tài khoản yêu thích.', error));

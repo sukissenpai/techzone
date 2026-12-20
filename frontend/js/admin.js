@@ -21,7 +21,18 @@ let refreshErrorShown = false;
 let toastTimer;
 const orderTransitions = {'Chờ xác nhận':['Đang xử lý','Đã hủy'],'Đang xử lý':['Đang giao','Đã hủy'],'Đang giao':['Đã hoàn tất'],'Đã hoàn tất':[],'Đã hủy':[]};
 
-function applyDatabase(db){orders=db.orders||[];customers=db.customers||[];inventory=db.products||[];promotions=db.promotions||[];summary=db.summary||summary;salesTrend=db.salesTrend||[];channels=db.channels||[];bestSellers=db.bestSellers||[];adminCategories=db.categories||[];storeSettings=db.settings||storeSettings}
+function updateOrderIndicator(){
+  const indicator=document.querySelector('#orderNavIndicator');
+  if(!indicator)return;
+  const pending=orders.filter(order=>order.status==='Chờ xác nhận').length;
+  const active=orders.filter(order=>order.status==='Đang xử lý'||order.status==='Đang giao').length;
+  const state=pending?'new':active?'active':'clear';
+  const label=pending?`Có ${pending} đơn chờ xác nhận`:active?`Có ${active} đơn đang xử lý hoặc giao`:'Không có đơn mới';
+  indicator.className=`nav-order-indicator is-${state}`;
+  indicator.setAttribute('aria-label',label);
+  indicator.title=label;
+}
+function applyDatabase(db){orders=db.orders||[];customers=db.customers||[];inventory=db.products||[];promotions=db.promotions||[];summary=db.summary||summary;salesTrend=db.salesTrend||[];channels=db.channels||[];bestSellers=db.bestSellers||[];adminCategories=db.categories||[];storeSettings=db.settings||storeSettings;updateOrderIndicator()}
 async function loadAdminData(){
   const token=getAuthToken();
   if(!token){location.href='auth.html?next=admin';return}
@@ -38,6 +49,16 @@ async function syncAdminDataAfterMutation(){
     toast(`Đã lưu nhưng không đồng bộ được dữ liệu mới: ${error.message}`);
     return false;
   }
+}
+let lastFocusRefreshAt=0;
+async function refreshAdminDataOnFocus(){
+  if(!backendAvailable||document.hidden)return;
+  if(Date.now()-lastFocusRefreshAt<1500)return;
+  lastFocusRefreshAt=Date.now();
+  try{
+    applyDatabase(await apiRequest('/bootstrap'));
+    refreshErrorShown=false;
+  }catch(error){if(!refreshErrorShown){toast(`Không đồng bộ được dữ liệu quản trị: ${error.message}`);refreshErrorShown=true}}
 }
 function openProductForm(product=null){
   const form=document.querySelector('#productForm');
@@ -300,7 +321,10 @@ function exportCSV(){
 }
 function filterTable(query){document.querySelectorAll('.admin-table tbody tr').forEach(row=>{row.hidden=!row.innerText.toLocaleLowerCase('vi').includes(query.toLocaleLowerCase('vi'))})}
 
-window.addEventListener('hashchange',renderRoute);loadAdminData();
+window.addEventListener('hashchange',renderRoute);
+window.addEventListener('focus',refreshAdminDataOnFocus);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAdminDataOnFocus()});
+loadAdminData();
 document.querySelector('#sidebarToggle').addEventListener('click',()=>document.querySelector('#adminSidebar').classList.toggle('open'));
 document.querySelector('#globalSearch').addEventListener('input',event=>{const search=document.querySelector('#tableSearch');if(search){search.value=event.target.value;filterTable(event.target.value)}});
 document.addEventListener('keydown',event=>{if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();document.querySelector('#globalSearch').focus()}if(event.key==='Escape'){closeProductForm();closeManagementForm();document.querySelector('#orderModal').hidden=true;document.querySelector('#adminSidebar').classList.remove('open')}});
@@ -361,6 +385,7 @@ document.addEventListener('change',async event=>{
       const updated=await apiRequest(`/orders/${encodeURIComponent(order.id)}`,{method:'PATCH',body:JSON.stringify({status})});
       const index=orders.findIndex(item=>item.id===updated.id);
       if(index>=0)orders[index]=updated;
+      updateOrderIndicator();
       renderRoute();
       toast(status==='Đã hủy'?'Đã hủy đơn hàng và hoàn lại tồn kho.':'Đã cập nhật trạng thái đơn hàng');
     }catch(error){select.value=order.status;select.disabled=false;toast(`Không lưu được đơn hàng: ${error.message}`)}
@@ -452,14 +477,3 @@ document.querySelector('#orderModalClose').addEventListener('click',()=>{documen
 document.querySelector('#orderModal').addEventListener('click',event=>{if(event.target.id==='orderModal')event.currentTarget.hidden=true});
 document.querySelector('#managementModal').addEventListener('click',event=>{if(event.target.id==='managementModal'||event.target.closest('[data-close-management]'))closeManagementForm()});
 document.querySelector('#productForm').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget;if(!form.reportValidity())return;if(!backendAvailable){toast('Không có kết nối backend để lưu sản phẩm.');return}const data=new FormData(form);const input={name:String(data.get('name')).trim(),category:data.get('category'),price:Number(data.get('price')),stock:Number(data.get('stock')),status:data.get('status'),emoji:data.get('emoji')||'📦',...(editingProductUpdatedAt?{updatedAt:editingProductUpdatedAt}:{})};try{const product=await apiRequest(editingProductId?`/products/${encodeURIComponent(editingProductId)}`:'/products',{method:editingProductId?'PATCH':'POST',body:JSON.stringify(input)});if(editingProductId){const index=inventory.findIndex(item=>item.id===editingProductId);if(index>=0)inventory[index]=product}else inventory.unshift(product);closeProductForm();renderRoute();toast('Đã lưu sản phẩm lên cửa hàng')}catch(error){toast(`Không lưu được sản phẩm: ${error.message}`)}});
-
-setInterval(async()=>{
-  if(!backendAvailable||document.hidden||!document.querySelector('#productModal').hidden||!document.querySelector('#managementModal').hidden||document.querySelector('form[data-dirty="true"]')||document.activeElement?.matches('input,select,textarea'))return;
-  const previous=JSON.stringify({customers,orders,inventory,promotions,summary,salesTrend,channels,bestSellers,adminCategories,storeSettings});
-  try{
-    applyDatabase(await apiRequest('/bootstrap'));
-    refreshErrorShown=false;
-    const current=JSON.stringify({customers,orders,inventory,promotions,summary,salesTrend,channels,bestSellers,adminCategories,storeSettings});
-    if(current!==previous)renderRoute();
-  }catch(error){if(!refreshErrorShown){toast(`Không đồng bộ được dữ liệu quản trị: ${error.message}`);refreshErrorShown=true}}
-},15000);

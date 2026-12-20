@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/admin.css" />
   <link rel="stylesheet" href="css/admin-product-actions.css" />
-  <script>if(sessionStorage.getItem('techzone-admin-session')!=='1'&&localStorage.getItem('techzone-admin-session')!=='1')location.replace('auth.html?next=admin');</script>
+  <script>if(sessionStorage.getItem('techzone-guest-preview')==='1'||(sessionStorage.getItem('techzone-admin-session')!=='1'&&localStorage.getItem('techzone-admin-session')!=='1'))location.replace('auth.html?next=admin');</script>
 <link rel="stylesheet" href="css/interaction-hover.css" />
 </head>
 <body class="admin-body">
@@ -23,7 +23,7 @@
         <a href="#/dashboard" data-route="dashboard"><span>▦</span>Tổng quan</a>
         <a href="#/analytics" data-route="analytics"><span>◷</span>Phân tích bán hàng</a>
         <small class="nav-caption">QUẢN LÝ CỬA HÀNG</small>
-        <a href="#/orders" data-route="orders"><span>▤</span>Đơn hàng <i class="nav-count">0</i></a>
+        <a href="#/orders" data-route="orders"><span>▤</span>Đơn hàng <i id="orderNavIndicator" class="nav-order-indicator is-clear" role="status" aria-label="Không có đơn mới" title="Không có đơn mới"></i></a>
         <a href="#/products" data-route="products"><span>▣</span>Sản phẩm</a>
         <a href="#/categories" data-route="categories"><span>☷</span>Danh mục</a>
         <a href="#/customers" data-route="customers"><span>♙</span>Khách hàng</a>
@@ -42,7 +42,7 @@
         <div class="admin-top-actions">
           <label class="admin-search"><span>⌕</span><input id="globalSearch" type="search" placeholder="Tìm kiếm nhanh..." /><kbd>⌘ K</kbd></label>
           <button class="top-icon" aria-label="Thông báo">♧<i></i></button>
-          <a class="store-preview" href="index.html" target="_blank" rel="noopener">↗ <span>Xem cửa hàng</span></a>
+          <a class="store-preview" href="index.html?guestPreview=1" target="_blank" rel="noopener">↗ <span>Xem cửa hàng</span></a>
         </div>
       </header>
       <section class="admin-content" id="adminView" aria-live="polite"></section>
