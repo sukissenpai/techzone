@@ -48,7 +48,11 @@ before(async () => {
     categories: [],
     promotions: [],
     settings: {},
-    users: [{ id: 'admin-test', role: 'admin' }, { id: 'customer-test', role: 'customer' }],
+    users: [
+      { id: 'admin-test', role: 'admin' },
+      { id: 'customer-test', role: 'customer' },
+      { id: 'google-only-test', role: 'customer', email: 'google-only@example.test', provider: 'google' }
+    ],
     sessions: [
       { token, userId: 'admin-test', expiresAt: Date.now() + 60_000 },
       { token: customerToken, userId: 'customer-test', expiresAt: Date.now() + 60_000 }
@@ -96,6 +100,19 @@ after(async () => {
 
 test('a registered staff member can be granted shared admin access', async () => {
   const email = 'admin-two@example.test';
+  for (const [invalidEmail, invalidPhone, password] of [
+    ['weak-password@example.test', '0909876542', 'short-pass1'],
+    ['long-password@example.test', '0909876541', 'x'.repeat(129)]
+  ]) {
+    const invalidRegistration = await request('/api/auth/register', {
+      method: 'POST',
+      authenticated: false,
+      body: { name: 'Tài khoản kiểm thử', email: invalidEmail, phone: invalidPhone, password }
+    });
+    assert.equal(invalidRegistration.response.status, 400);
+    assert.equal(invalidRegistration.result.error.code, 'VALIDATION_ERROR');
+  }
+
   const registered = await request('/api/auth/register', {
     method: 'POST',
     authenticated: false,
@@ -119,6 +136,38 @@ test('a registered staff member can be granted shared admin access', async () =>
   assert.equal(login.result.data.user.role, 'admin');
   const adminProducts = await request('/api/admin/products', { authToken: login.result.data.token });
   assert.equal(adminProducts.response.status, 200);
+
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const failedLogin = await request('/api/auth/login', {
+      method: 'POST',
+      authenticated: false,
+      body: { email, password: 'incorrect-password' }
+    });
+    assert.equal(failedLogin.response.status, 401);
+  }
+  const lockedEmailLogin = await request('/api/auth/login', {
+    method: 'POST',
+    authenticated: false,
+    body: { email, password: 'Password@123' }
+  });
+  assert.equal(lockedEmailLogin.response.status, 429);
+  assert.equal(lockedEmailLogin.result.error.code, 'LOGIN_RATE_LIMITED');
+  const lockedPhoneLogin = await request('/api/auth/login', {
+    method: 'POST',
+    authenticated: false,
+    body: { identity: '0909876543', password: 'Password@123' }
+  });
+  assert.equal(lockedPhoneLogin.response.status, 429);
+});
+
+test('password login rejects Google-only accounts without stored passwords', async () => {
+  const login = await request('/api/auth/login', {
+    method: 'POST',
+    authenticated: false,
+    body: { email: 'google-only@example.test', password: 'some-password' }
+  });
+  assert.equal(login.response.status, 401);
+  assert.equal(login.result.error.code, 'INVALID_CREDENTIALS');
 });
 
 test('product edits and order lifecycle preserve inventory across cancellation and concurrent checkout', async () => {
