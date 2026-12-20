@@ -1,4 +1,4 @@
-import { clearAuthToken, getAuthToken } from './auth-session.js';
+import { clearAuthToken, getAuthToken, isAdminSession } from './auth-session.js';
 
 const API = '/api';
 const panels = [...document.querySelectorAll('[data-account-panel]')];
@@ -59,6 +59,7 @@ document.querySelector('#logoutButton').addEventListener('click', async () => {
 });
 
 async function initialize() {
+  if (isAdminSession()) { location.replace('admin.html'); return; }
   if (!getAuthToken()) { location.replace('auth.html?next=account'); return; }
   try {
     const [user, myOrders] = await Promise.all([api('/auth/me'), api('/orders/mine')]);
