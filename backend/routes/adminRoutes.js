@@ -1,6 +1,50 @@
+import { randomUUID } from 'node:crypto';
 import { readDb, updateDb } from '../utils/db.js';
 import { requireAdmin } from '../utils/auth.js';
 import { HttpError, readJson, sendSuccess } from '../utils/http.js';
+import { refreshCustomerPurchaseStats } from '../utils/customerStats.js';
+
+function categoryInput(input, existing) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new HttpError(400, 'VALIDATION_ERROR', 'Dữ liệu danh mục không hợp lệ.');
+  }
+  const name = input.name === undefined ? existing?.name : typeof input.name === 'string' ? input.name.trim() : '';
+  const icon = input.icon === undefined ? existing?.icon || '▣' : typeof input.icon === 'string' ? input.icon.trim() : '';
+  if (!name || name.length > 80) throw new HttpError(400, 'VALIDATION_ERROR', 'Tên danh mục là bắt buộc và không quá 80 ký tự.');
+  if (icon.length > 8) throw new HttpError(400, 'VALIDATION_ERROR', 'Biểu tượng danh mục không quá 8 ký tự.');
+  return { name, icon: icon || '▣' };
+}
+
+function promotionInput(input, existing) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new HttpError(400, 'VALIDATION_ERROR', 'Dữ liệu khuyến mãi không hợp lệ.');
+  }
+  const codeValue = input.code === undefined ? existing?.code : typeof input.code === 'string' ? input.code.trim() : '';
+  const code = codeValue.toUpperCase();
+  const title = input.title === undefined ? existing?.title : typeof input.title === 'string' ? input.title.trim() : '';
+  const description = input.description === undefined ? existing?.description || '' : typeof input.description === 'string' ? input.description.trim() : null;
+  const expires = input.expires === undefined ? existing?.expires : input.expires;
+  const status = input.status === undefined ? existing?.status || 'active' : input.status;
+  const discountType = input.discountType === undefined ? existing?.discountType : input.discountType;
+  const discountValue = input.discountValue === undefined ? existing?.discountValue : input.discountValue;
+  if (!/^[A-Z0-9_-]{3,30}$/.test(code)) throw new HttpError(400, 'VALIDATION_ERROR', 'Mã khuyến mãi gồm 3–30 ký tự chữ, số, gạch ngang hoặc gạch dưới.');
+  if (!title || title.length > 120) throw new HttpError(400, 'VALIDATION_ERROR', 'Tên chương trình là bắt buộc và không quá 120 ký tự.');
+  if (description === null || description.length > 500) throw new HttpError(400, 'VALIDATION_ERROR', 'Mô tả khuyến mãi không quá 500 ký tự.');
+  const expiryTime = typeof expires === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(expires)
+    ? Date.parse(`${expires}T00:00:00.000Z`)
+    : Number.NaN;
+  if (!Number.isFinite(expiryTime) || new Date(expiryTime).toISOString().slice(0, 10) !== expires) {
+    throw new HttpError(400, 'VALIDATION_ERROR', 'Ngày hết hạn không hợp lệ.');
+  }
+  if (!['active', 'inactive'].includes(status)) throw new HttpError(400, 'VALIDATION_ERROR', 'Trạng thái khuyến mãi không hợp lệ.');
+  if (!['percent', 'fixed'].includes(discountType)) throw new HttpError(400, 'VALIDATION_ERROR', 'Loại giảm giá không hợp lệ.');
+  if (!Number.isSafeInteger(discountValue) || discountValue <= 0 || (discountType === 'percent' && discountValue > 100)) {
+    throw new HttpError(400, 'VALIDATION_ERROR', discountType === 'percent'
+      ? 'Mức giảm theo phần trăm phải là số nguyên từ 1 đến 100.'
+      : 'Mức giảm cố định phải là số nguyên dương an toàn.');
+  }
+  return { code, title, description, expires, status, discountType, discountValue };
+}
 
 function productInput(input, existing) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
@@ -14,7 +58,9 @@ function productInput(input, existing) {
 
   if (!name || name.length > 160) throw new HttpError(400, 'VALIDATION_ERROR', 'Tên sản phẩm là bắt buộc và không quá 160 ký tự.');
   if (!category || category.length > 80) throw new HttpError(400, 'VALIDATION_ERROR', 'Danh mục là bắt buộc và không quá 80 ký tự.');
-  if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0) throw new HttpError(400, 'VALIDATION_ERROR', 'Giá sản phẩm phải là số lớn hơn 0.');
+  if (typeof price !== 'number' || !Number.isSafeInteger(price) || price <= 0) {
+    throw new HttpError(400, 'VALIDATION_ERROR', 'Giá sản phẩm phải là số nguyên dương an toàn.');
+  }
   if (typeof stock !== 'number' || !Number.isSafeInteger(stock) || stock < 0) throw new HttpError(400, 'VALIDATION_ERROR', 'Tồn kho phải là số nguyên không âm.');
   if (!['active', 'inactive'].includes(status)) throw new HttpError(400, 'VALIDATION_ERROR', 'Trạng thái sản phẩm không hợp lệ.');
 
@@ -53,16 +99,125 @@ export async function handleAdmin(req, res, path) {
   const { db } = await requireAdmin(req, readDb);
 
   if (path === '/api/admin/bootstrap' && req.method === 'GET') {
+    refreshCustomerPurchaseStats(db);
     const { users, sessions, ...adminData } = db;
     return sendSuccess(res, 200, adminData);
   }
   if (path === '/api/admin/summary' && req.method === 'GET') return sendSuccess(res, 200, db.summary);
   if (path === '/api/admin/products' && req.method === 'GET') return sendSuccess(res, 200, db.products);
   if (path === '/api/admin/orders' && req.method === 'GET') return sendSuccess(res, 200, db.orders);
-  if (path === '/api/admin/customers' && req.method === 'GET') return sendSuccess(res, 200, db.customers);
-  if (path === '/api/admin/categories' && req.method === 'GET') return sendSuccess(res, 200, db.categories);
-  if (path === '/api/admin/promotions' && req.method === 'GET') return sendSuccess(res, 200, db.promotions);
+  if (path === '/api/admin/customers' && req.method === 'GET') {
+    refreshCustomerPurchaseStats(db);
+    return sendSuccess(res, 200, db.customers || []);
+  }
+  if (path === '/api/admin/categories' && req.method === 'GET') return sendSuccess(res, 200, db.categories || []);
+  if (path === '/api/admin/promotions' && req.method === 'GET') return sendSuccess(res, 200, db.promotions || []);
   if (path === '/api/admin/settings' && req.method === 'GET') return sendSuccess(res, 200, db.settings);
+
+  if (path === '/api/admin/categories' && req.method === 'POST') {
+    const fields = categoryInput(await readJson(req));
+    const category = await updateDb(current => {
+      current.categories ||= [];
+      if (current.categories.some(item => item.name.toLocaleLowerCase('vi') === fields.name.toLocaleLowerCase('vi'))) {
+        throw new HttpError(409, 'CATEGORY_EXISTS', 'Danh mục đã tồn tại.');
+      }
+      current.categories.push(fields);
+      return fields;
+    });
+    return sendSuccess(res, 201, category);
+  }
+  const categoryMatch = path.match(/^\/api\/admin\/categories\/([^/]+)$/);
+  if (categoryMatch && ['PATCH', 'DELETE'].includes(req.method)) {
+    const categoryName = decodeURIComponent(categoryMatch[1]);
+    if (req.method === 'PATCH') {
+      const input = await readJson(req);
+      const category = await updateDb(current => {
+        current.categories ||= [];
+        const existing = current.categories.find(item => item.name === categoryName);
+        if (!existing) throw new HttpError(404, 'CATEGORY_NOT_FOUND', 'Không tìm thấy danh mục.');
+        const fields = categoryInput(input, existing);
+        if (current.categories.some(item => item !== existing && item.name.toLocaleLowerCase('vi') === fields.name.toLocaleLowerCase('vi'))) {
+          throw new HttpError(409, 'CATEGORY_EXISTS', 'Danh mục đã tồn tại.');
+        }
+        if (fields.name !== existing.name) {
+          for (const product of current.products || []) {
+            let changed = false;
+            if (product.category === existing.name) {
+              product.category = fields.name;
+              changed = true;
+            }
+            if (Array.isArray(product.categories) && product.categories.includes(existing.name)) {
+              product.categories = [...new Set(product.categories.map(name => name === existing.name ? fields.name : name))];
+              changed = true;
+            }
+            if (product.type === existing.name) {
+              product.type = fields.name;
+              changed = true;
+            }
+            if (changed) product.updatedAt = nextProductVersion(product);
+          }
+        }
+        Object.assign(existing, fields);
+        return existing;
+      });
+      return sendSuccess(res, 200, category);
+    }
+
+    await updateDb(current => {
+      current.categories ||= [];
+      const index = current.categories.findIndex(item => item.name === categoryName);
+      if (index < 0) throw new HttpError(404, 'CATEGORY_NOT_FOUND', 'Không tìm thấy danh mục.');
+      const used = (current.products || []).some(product =>
+        product.category === categoryName || (product.categories || []).includes(categoryName)
+      );
+      if (used) throw new HttpError(409, 'CATEGORY_IN_USE', 'Không thể xóa danh mục đang được sản phẩm sử dụng.');
+      current.categories.splice(index, 1);
+      return true;
+    });
+    return sendSuccess(res, 200, { deleted: true });
+  }
+
+  if (path === '/api/admin/promotions' && req.method === 'POST') {
+    const fields = promotionInput(await readJson(req));
+    const promotion = await updateDb(current => {
+      current.promotions ||= [];
+      if (current.promotions.some(item => String(item.code || '').toUpperCase() === fields.code)) {
+        throw new HttpError(409, 'PROMOTION_EXISTS', 'Mã khuyến mãi đã được sử dụng.');
+      }
+      const created = { id: randomUUID(), ...fields };
+      current.promotions.unshift(created);
+      return created;
+    });
+    return sendSuccess(res, 201, promotion);
+  }
+  const promotionMatch = path.match(/^\/api\/admin\/promotions\/([^/]+)$/);
+  if (promotionMatch && ['PATCH', 'DELETE'].includes(req.method)) {
+    const promotionId = decodeURIComponent(promotionMatch[1]);
+    if (req.method === 'PATCH') {
+      const input = await readJson(req);
+      const promotion = await updateDb(current => {
+        current.promotions ||= [];
+        const existing = current.promotions.find(item => item.id === promotionId);
+        if (!existing) throw new HttpError(404, 'PROMOTION_NOT_FOUND', 'Không tìm thấy chương trình khuyến mãi.');
+        const fields = promotionInput(input, existing);
+        if (current.promotions.some(item => item !== existing && String(item.code || '').toUpperCase() === fields.code)) {
+          throw new HttpError(409, 'PROMOTION_EXISTS', 'Mã khuyến mãi đã được sử dụng.');
+        }
+        Object.assign(existing, fields);
+        return existing;
+      });
+      return sendSuccess(res, 200, promotion);
+    }
+
+    await updateDb(current => {
+      current.promotions ||= [];
+      const index = current.promotions.findIndex(item => item.id === promotionId);
+      if (index < 0) throw new HttpError(404, 'PROMOTION_NOT_FOUND', 'Không tìm thấy chương trình khuyến mãi.');
+      current.promotions.splice(index, 1);
+      return true;
+    });
+    return sendSuccess(res, 200, { deleted: true });
+  }
 
   if (path === '/api/admin/products' && req.method === 'POST') {
     const input = await readJson(req);
@@ -204,6 +359,7 @@ export async function handleAdmin(req, res, path) {
           rawResponse: { confirmedBy: 'admin', note: 'Đã hoàn tất đơn COD' }
         });
       }
+      refreshCustomerPurchaseStats(current);
       return existing;
     });
     return sendSuccess(res, 200, order);

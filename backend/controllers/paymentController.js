@@ -1,6 +1,7 @@
 import { readDb, updateDb } from '../utils/db.js';
 import { requireAdmin } from '../utils/auth.js';
 import { HttpError, readJson, sendSuccess } from '../utils/http.js';
+import { refreshCustomerPurchaseStats } from '../utils/customerStats.js';
 import {
   createVnpayUrl,
   createBankQrUrl,
@@ -92,6 +93,7 @@ function markPaymentPaid(db, order, details) {
     createdAt: order.paidAt,
     rawResponse: details.rawResponse || {}
   });
+  refreshCustomerPurchaseStats(db);
   return true;
 }
 
@@ -242,6 +244,7 @@ async function recordRefund(req, res, orderId) {
         createdAt: order.refundedAt,
         rawResponse: { confirmedBy: user.id, note }
       });
+      refreshCustomerPurchaseStats(db);
       return order;
     });
     return sendSuccess(res, 200, order);

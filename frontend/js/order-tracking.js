@@ -1,6 +1,6 @@
 import { getAuthToken } from './auth-session.js';
 
-const API_BASE = 'http://127.0.0.1:3000/api';
+const API_BASE = '/api';
 const tabs = document.querySelectorAll('[data-order-tab]');
 const panels = document.querySelectorAll('[data-order-panel]');
 const form = document.querySelector('#orderLookupForm');

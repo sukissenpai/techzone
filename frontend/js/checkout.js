@@ -8,6 +8,7 @@ const items=getCartItems();
 let shippingMethod='standard';
 let paymentConfig={bankTransferEnabled:false,vnpayEnabled:false};
 let quoteData=null;
+let promotionCode='';
 let submitting=false;
 let quoteSequence=0;
 const subtotal=items.reduce((sum,{product,quantity})=>sum+product.price*quantity,0);
@@ -31,29 +32,51 @@ async function request(path,options={}){
   return result.data;
 }
 
-async function refreshQuote(){
+async function refreshQuote(code=promotionCode){
   const form=root.querySelector('#checkoutForm');
-  if(!form)return;
+  if(!form)return false;
   const sequence=++quoteSequence;
   try{
     const quote=await request('/orders/quote',{
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({items:items.map(({product,quantity})=>({productId:product.id,quantity})),shippingMethod})
+      body:JSON.stringify({
+        items:items.map(({product,quantity})=>({productId:product.id,quantity})),
+        shippingMethod,
+        ...(code?{promotionCode:code}:{})
+      })
     });
-    if(sequence!==quoteSequence)return;
+    if(sequence!==quoteSequence)return false;
     quoteData=quote;
+    promotionCode=quote.promotion?.code||'';
     root.querySelector('#checkoutSubtotal').textContent=money(quoteData.subtotal);
     root.querySelector('#shippingFeeLabel').textContent=quoteData.shippingFee===0?'Miễn phí':money(quoteData.shippingFee);
     root.querySelector('#checkoutTotal').textContent=money(quoteData.total);
+    root.querySelectorAll('input[name="payment"]').forEach(input=>{
+      input.disabled=quoteData.total===0&&input.value!=='cod';
+      if(input.disabled&&input.checked)root.querySelector('input[name="payment"][value="cod"]').checked=true;
+    });
+    const discountRow=root.querySelector('#checkoutDiscountRow');
+    discountRow.hidden=!quoteData.discountAmount;
+    if(quoteData.discountAmount){
+      root.querySelector('#checkoutDiscountLabel').textContent=`Mã ${promotionCode}`;
+      root.querySelector('#checkoutDiscount').textContent=`−${money(quoteData.discountAmount)}`;
+    }
+    root.querySelector('#promotionFeedback').textContent=promotionCode
+      ?`Đã áp dụng mã ${promotionCode}.${quoteData.total===0?' Đơn 0đ cần chọn COD.':''}`
+      :'';
+    root.querySelector('#removePromotion').hidden=!promotionCode;
     quoteData.items.forEach(item=>{
       const line=root.querySelector(`[data-product-id="${CSS.escape(item.productId)}"]`);
       if(line)line.textContent=money(item.total);
     });
+    return true;
   }catch(error){
-    if(sequence!==quoteSequence)return;
+    if(sequence!==quoteSequence)return false;
     quoteData=null;
+    root.querySelector('#promotionFeedback').textContent=error.message;
     toast(`Không thể lấy báo giá từ máy chủ: ${error.message}`);
+    return false;
   }
 }
 
@@ -82,7 +105,7 @@ function render(){
       <section class="checkout-panel"><div class="checkout-panel-head"><i>▣</i><div><h2>Phương thức thanh toán</h2><p>Thanh toán trực tuyến chỉ hiện khi đã được cấu hình trên máy chủ.</p></div></div><div id="paymentOptions" class="checkout-options"></div></section>
     </div>
 
-    <aside class="checkout-summary"><h2>Đơn hàng của bạn <span>(${items.length} mặt hàng)</span></h2><div class="checkout-items">${items.map(({product,quantity})=>`<article class="checkout-item"><span class="checkout-item-art">${product.emoji}</span><span class="checkout-item-copy"><b>${product.name}</b><small>Số lượng: ${quantity}</small></span><span class="checkout-item-price">${money(product.price*quantity)}</span></article>`).join('')}</div><hr class="checkout-summary-divider" /><div class="checkout-total-row"><span>Tạm tính</span><b>${money(subtotal)}</b></div><div class="checkout-total-row shipping"><span>Phí giao hàng</span><b id="shippingFeeLabel">${shippingFee()===0?'Miễn phí':money(shippingFee())}</b></div><div class="checkout-grand-total"><span>Tổng thanh toán</span><strong id="checkoutTotal">${money(subtotal+shippingFee())}</strong></div><small class="checkout-small-note">Đơn hàng sẽ được xác nhận theo giá và tồn kho hiện tại trên hệ thống.</small>
+    <aside class="checkout-summary"><h2>Đơn hàng của bạn <span>(${items.length} mặt hàng)</span></h2><div class="checkout-items">${items.map(({product,quantity})=>`<article class="checkout-item"><span class="checkout-item-art">${product.emoji}</span><span class="checkout-item-copy"><b>${product.name}</b><small>Số lượng: ${quantity}</small></span><span class="checkout-item-price">${money(product.price*quantity)}</span></article>`).join('')}</div><hr class="checkout-summary-divider" /><div class="checkout-promotion"><label for="promotionCodeInput">Mã khuyến mãi</label><div class="checkout-promotion-controls"><input id="promotionCodeInput" type="text" maxlength="30" autocomplete="off" placeholder="Nhập mã giảm giá" /><button id="applyPromotion" type="button">Áp dụng</button><button id="removePromotion" type="button" hidden>Gỡ</button></div><small id="promotionFeedback" role="status" aria-live="polite"></small></div><div class="checkout-total-row"><span>Tạm tính</span><b id="checkoutSubtotal">${money(subtotal)}</b></div><div class="checkout-total-row discount" id="checkoutDiscountRow" hidden><span id="checkoutDiscountLabel">Giảm giá</span><b id="checkoutDiscount"></b></div><div class="checkout-total-row shipping"><span>Phí giao hàng</span><b id="shippingFeeLabel">${shippingFee()===0?'Miễn phí':money(shippingFee())}</b></div><div class="checkout-grand-total"><span>Tổng thanh toán</span><strong id="checkoutTotal">${money(subtotal+shippingFee())}</strong></div><small class="checkout-small-note">Mã giảm giá không áp dụng vào phí giao hàng. Đơn hàng sẽ được xác nhận theo giá và tồn kho hiện tại trên hệ thống.</small>
       <label class="checkout-terms"><input type="checkbox" name="terms" required /><span>Tôi đồng ý với <a href="returns.html">chính sách mua hàng và đổi trả</a> của TechZone.</span></label>
       <button class="checkout-submit" type="submit">Xác nhận đặt hàng <span>→</span></button><div class="checkout-secure">♧ Thông tin đơn hàng được lưu trên hệ thống TechZone</div>
     </aside>
@@ -92,6 +115,17 @@ function render(){
     shippingMethod=input.value;
     refreshQuote();
   }));
+  root.querySelector('#applyPromotion').addEventListener('click',async()=>{
+    const candidate=root.querySelector('#promotionCodeInput').value.trim();
+    const previous=promotionCode;
+    if(await refreshQuote(candidate))return;
+    const message=root.querySelector('#promotionFeedback').textContent;
+    await refreshQuote(previous);
+    root.querySelector('#promotionFeedback').textContent=message;
+  });
+  root.querySelector('#removePromotion').addEventListener('click',async()=>{
+    if(await refreshQuote(''))root.querySelector('#promotionCodeInput').value='';
+  });
   renderPaymentOptions();
   root.querySelector('#checkoutForm').addEventListener('submit',submitOrder);
   prefillRecipient();
@@ -158,7 +192,8 @@ async function submitOrder(event){
         },
         items:items.map(({product,quantity})=>({productId:product.id,name:product.name,quantity:Number(quantity)})),
         shippingMethod:shippingMethod,
-        paymentMethod:payment
+        paymentMethod:payment,
+        ...(promotionCode?{promotionCode}:{})
       })
     });
     const result=await response.json();

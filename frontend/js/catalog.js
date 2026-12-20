@@ -70,6 +70,12 @@ if (typeof window !== 'undefined') {
       page += 1;
     } while (page <= totalPages);
     products.splice(0, products.length, ...items);
+    const categoryResponse = await fetch('/api/categories', { signal: AbortSignal.timeout(5000) });
+    const categoryResult = await categoryResponse.json();
+    if (!categoryResponse.ok || !Array.isArray(categoryResult.data)) {
+      throw new Error(categoryResult.error?.message || 'Không thể tải danh sách danh mục.');
+    }
+    categories.splice(0, categories.length, ...categoryResult.data);
     const categoryNames = new Set(categories.map(category => category.name));
     for (const product of products) {
       for (const name of [product.category, ...(product.categories || [])]) {

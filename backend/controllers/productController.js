@@ -1,6 +1,14 @@
 import { readDb } from '../utils/db.js';
 import { HttpError, sendSuccess } from '../utils/http.js';
 
+export async function listCategories(req, res) {
+  const db = await readDb();
+  return sendSuccess(res, 200, (db.categories || []).map(category => ({
+    name: category.name,
+    icon: category.icon || '▣'
+  })));
+}
+
 export async function listProducts(req, res) {
   const db = await readDb();
   const url = req.urlObject;

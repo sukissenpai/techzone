@@ -19,7 +19,7 @@ async function checkStatus(){
     return;
   }
   try{
-    const response=await fetch(`http://127.0.0.1:3000/api/payments/orders/${encodeURIComponent(orderId)}`);
+    const response=await fetch(`/api/payments/orders/${encodeURIComponent(orderId)}`);
     const result=await response.json();
     if(!response.ok)throw new Error(result.error?.message||'Không thể tra cứu giao dịch.');
     const state=result.data;
