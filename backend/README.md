@@ -71,7 +71,7 @@ Thành viên cần đăng nhập lại để vào trang quản trị. Không có
 - `GET/POST /api/admin/promotions`, `PATCH/DELETE /api/admin/promotions/:id`: quản lý mã, hạn dùng và mức giảm phần trăm hoặc số tiền cố định.
 - `POST /api/orders/quote` và `POST /api/orders`: kiểm tra mã còn hiệu lực và tính giảm giá trên tiền hàng. Mỗi đơn áp dụng một mã; không giảm vào phí ship và không giới hạn lượt sử dụng.
 - `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`
-- Mật khẩu đăng ký phải dài 12–128 ký tự. Sau 5 lần đăng nhập sai trong 15 phút, tài khoản bị giới hạn đăng nhập 15 phút; tài khoản hiện hữu vẫn có thể đăng nhập bằng mật khẩu cũ. Khôi phục mật khẩu qua email chưa được tích hợp.
+- Mật khẩu đăng ký phải dài 12–128 ký tự. Sau 5 lần đăng nhập sai trong 15 phút, tài khoản bị giới hạn đăng nhập 15 phút; tài khoản hiện hữu vẫn có thể đăng nhập bằng mật khẩu cũ. Phiên đăng nhập mặc định hết hạn sau 24 giờ; chọn “Ghi nhớ đăng nhập” sẽ giữ phiên 30 ngày. Khôi phục mật khẩu qua email chưa được tích hợp.
 - `POST /api/orders`, `GET /api/orders/lookup?code=...&phone=...`
 - `GET /api/payments/config`, `GET /api/payments/orders/:id`
 - `GET /api/payments/vnpay/ipn`, `GET /api/payments/vnpay/return`
