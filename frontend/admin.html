@@ -10,6 +10,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/admin.css" />
   <link rel="stylesheet" href="css/admin-product-actions.css" />
+  <link rel="stylesheet" href="css/admin-moderation.css" />
+  <link rel="stylesheet" href="css/floating-actions.css" />
   <script>if(sessionStorage.getItem('techzone-guest-preview')==='1'||(sessionStorage.getItem('techzone-admin-session')!=='1'&&localStorage.getItem('techzone-admin-session')!=='1'))location.replace('auth.html?next=admin');</script>
 <link rel="stylesheet" href="css/interaction-hover.css" />
 </head>
@@ -29,6 +31,8 @@
         <a href="#/customers" data-route="customers"><span>♙</span>Khách hàng</a>
         <a href="#/promotions" data-route="promotions"><span>％</span>Khuyến mãi</a>
         <small class="nav-caption">HỆ THỐNG</small>
+        <a href="#/reviews" data-route="reviews"><span>☆</span>Đánh giá sản phẩm</a>
+        <a href="#/support" data-route="support"><span>✉</span>Yêu cầu hỗ trợ</a>
         <a href="#/settings" data-route="settings"><span>⚙</span>Cài đặt</a>
       </nav>
       <div class="sidebar-help"><span>✦</span><b>Cần hỗ trợ?</b><small>Liên hệ đội ngũ TechZone</small><a href="customer-service.html">Trung tâm hỗ trợ →</a></div>
@@ -68,5 +72,6 @@
   </div>
   <div class="admin-modal-wrap" id="managementModal" hidden></div>
   <script type="module" src="js/admin.js"></script>
+  <script type="module" src="js/floating-actions.js"></script>
 </body>
 </html>

@@ -1,5 +1,4 @@
 import { products } from './catalog.js';
-import { getAuthToken } from './auth-session.js';
 
 const CART_KEY = 'techzone-cart-v2';
 const PENDING_ADD_KEY = 'techzone-pending-cart-add';
@@ -13,6 +12,13 @@ export function getCart() {
 function saveCart(cart) {
   localStorage.setItem(CART_KEY, JSON.stringify(cart));
   updateCartBadge();
+  document.dispatchEvent(new CustomEvent('techzone:cart-change'));
+}
+
+export function replaceCart(cart, { notify = false } = {}) {
+  localStorage.setItem(CART_KEY, JSON.stringify(cart));
+  updateCartBadge();
+  if (notify) document.dispatchEvent(new CustomEvent('techzone:cart-change'));
 }
 
 export function updateCartBadge() {
@@ -30,19 +36,19 @@ export function getCartItems() {
   })).filter(item => item.product);
 }
 
-export function addToCart(name, quantity = 1, next = 'cart') {
+export function addToCart(name, quantity = 1) {
   const count = Number(quantity);
   if (!products.some(product => product.name === name) || !Number.isSafeInteger(count) || count < 1 || count > 99) {
     toast('Sản phẩm hoặc số lượng không hợp lệ.');
     return false;
   }
-  if (!getAuthToken()) {
-    sessionStorage.setItem(PENDING_ADD_KEY, JSON.stringify({ name, quantity: count }));
-    location.href = `auth.html?next=${encodeURIComponent(next)}`;
+  const cart = getCart();
+  const total = (cart[name] || 0) + count;
+  if (total > 99) {
+    toast('Số lượng mỗi sản phẩm không được vượt quá 99.');
     return false;
   }
-  const cart = getCart();
-  cart[name] = (cart[name] || 0) + count;
+  cart[name] = total;
   saveCart(cart);
   document.dispatchEvent(new CustomEvent('techzone:cart-add', {
     detail: { product: name, quantity: count }
@@ -66,8 +72,13 @@ export function consumePendingCartAdd() {
 
 export function setCartQuantity(name, quantity) {
   const cart = getCart();
-  if (quantity <= 0) delete cart[name];
-  else cart[name] = quantity;
+  const count = Number(quantity);
+  if (!Number.isSafeInteger(count) || count > 99) {
+    toast('Số lượng mỗi sản phẩm phải từ 1 đến 99.');
+    return;
+  }
+  if (count <= 0) delete cart[name];
+  else cart[name] = count;
   saveCart(cart);
 }
 

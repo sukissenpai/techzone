@@ -3,6 +3,7 @@ import { readDb, updateDb } from '../utils/db.js';
 import { requireAdmin } from '../utils/auth.js';
 import { HttpError, readJson, sendSuccess } from '../utils/http.js';
 import { refreshCustomerPurchaseStats } from '../utils/customerStats.js';
+import { moderateProductReview } from './productReviewRoutes.js';
 
 function categoryInput(input, existing) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
@@ -96,11 +97,15 @@ const orderTransitions = {
 
 export async function handleAdmin(req, res, path) {
   if (!path.startsWith('/api/admin')) return false;
+  const reviewMatch = path.match(/^\/api\/admin\/reviews\/([^/]+)$/);
+  if (reviewMatch && req.method === 'PATCH') {
+    return moderateProductReview(req, res, decodeURIComponent(reviewMatch[1]));
+  }
   const { db } = await requireAdmin(req, readDb);
 
   if (path === '/api/admin/bootstrap' && req.method === 'GET') {
     refreshCustomerPurchaseStats(db);
-    const { users, sessions, ...adminData } = db;
+    const { users, sessions, userCarts, userWishlists, userCompares, supportRequests, productReviews, ...adminData } = db;
     return sendSuccess(res, 200, adminData);
   }
   if (path === '/api/admin/summary' && req.method === 'GET') return sendSuccess(res, 200, db.summary);
@@ -112,6 +117,15 @@ export async function handleAdmin(req, res, path) {
   }
   if (path === '/api/admin/categories' && req.method === 'GET') return sendSuccess(res, 200, db.categories || []);
   if (path === '/api/admin/promotions' && req.method === 'GET') return sendSuccess(res, 200, db.promotions || []);
+  if (path === '/api/admin/reviews' && req.method === 'GET') {
+    return sendSuccess(res, 200, (db.productReviews || []).map(review => ({
+      ...review,
+      productName: db.products.find(product => product.id === review.productId)?.name || 'Sản phẩm đã xóa'
+    })));
+  }
+  if (path === '/api/admin/support-requests' && req.method === 'GET') {
+    return sendSuccess(res, 200, db.supportRequests || []);
+  }
   if (path === '/api/admin/settings' && req.method === 'GET') return sendSuccess(res, 200, db.settings);
 
   if (path === '/api/admin/categories' && req.method === 'POST') {

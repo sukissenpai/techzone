@@ -50,8 +50,8 @@ export function isAdminSession() {
   return Boolean(getAuthToken() && storage?.getItem(SESSION_KEY) === '1');
 }
 
-function emitAuthChange() {
-  window.dispatchEvent(new Event('techzone:auth-change'));
+function emitAuthChange(detail) {
+  window.dispatchEvent(new CustomEvent('techzone:auth-change', { detail }));
 }
 
 export function storeAuthUser(user) {
@@ -82,28 +82,31 @@ export async function getCurrentUser() {
 }
 
 export function storeAuthToken(token, remember = false, user = null) {
-  clearStoredAuth();
+  const previousUserId = clearStoredAuth();
   const canRememberAcrossTabs = remember && !isGuestPreview();
   const storage = canRememberAcrossTabs ? localStorage : sessionStorage;
   const expiresAt = Date.now() + (canRememberAcrossTabs ? REMEMBERED_SESSION_DAYS * DAY_MS : DAY_MS);
   storage.setItem(TOKEN_KEY, token);
   storage.setItem(TOKEN_EXPIRY_KEY, String(expiresAt));
   storeAuthUser(user);
-  emitAuthChange();
+  emitAuthChange({ previousUserId, currentUserId: user?.id || '' });
 }
 
 function clearStoredAuth() {
   const storages = isGuestPreview() ? [sessionStorage] : [sessionStorage, localStorage];
+  let previousUserId = '';
   for (const storage of storages) {
+    previousUserId ||= storage.getItem(USER_ID_KEY) || '';
     storage.removeItem(TOKEN_KEY);
     storage.removeItem(TOKEN_EXPIRY_KEY);
     storage.removeItem(USER_NAME_KEY);
     storage.removeItem(USER_ID_KEY);
     storage.removeItem(SESSION_KEY);
   }
+  return previousUserId;
 }
 
 export function clearAuthToken() {
-  clearStoredAuth();
-  emitAuthChange();
+  const previousUserId = clearStoredAuth();
+  emitAuthChange({ previousUserId });
 }

@@ -2,7 +2,7 @@
 
 TechZone là đồ án website bán lẻ thiết bị công nghệ như điện thoại, máy tính bảng, laptop, âm thanh và phụ kiện. Repository gồm giao diện cửa hàng, các trang hỗ trợ, khu vực quản trị và một bộ khung API quản trị riêng.
 
-> **Trạng thái hiện tại:** Cửa hàng và admin dùng API Node.js cho catalog, tồn kho, tài khoản và đơn hàng. Muốn nhiều máy dùng chung dữ liệu, triển khai backend với PostgreSQL và cấu hình `DATABASE_URL`; hướng dẫn có trong [`backend/README.md`](backend/README.md).
+> **Trạng thái hiện tại:** Cửa hàng và admin dùng API Node.js cho catalog, tồn kho, tài khoản, đơn hàng, giỏ hàng, đánh giá và hỗ trợ Gemini. Để nhiều máy dùng chung dữ liệu, cấu hình PostgreSQL qua `DATABASE_URL`; hướng dẫn có trong [`backend/README.md`](backend/README.md).
 
 ## Mục lục
 
@@ -46,9 +46,10 @@ TMDT_FINAL/
 
 - `frontend/js/catalog.js`: tải catalog từ API và dựng thẻ sản phẩm.
 - `frontend/js/products-page.js`: lọc theo danh mục, thương hiệu, khoảng giá; tìm kiếm và sắp xếp.
-- `frontend/js/cart.js`, `cart-page.js`: giỏ hàng lưu trong trình duyệt.
-- `frontend/js/saved-products.js`: danh sách yêu thích và tối đa 4 sản phẩm để so sánh.
-- `frontend/js/product-detail.js`: trang chi tiết, điều kiện đánh giá và thông tin sản phẩm.
+- `frontend/js/cart.js`, `cart-page.js`: giỏ hàng cho khách và tài khoản.
+- `frontend/js/saved-products.js`: yêu thích và tối đa 4 sản phẩm so sánh; đồng bộ tài khoản trong `account-data-sync.js`.
+- `frontend/js/product-detail.js`: trang chi tiết và đánh giá sản phẩm.
+- `frontend/js/contact-widget.js`: widget FAQ, gửi câu hỏi và chat Gemini dùng chung.
 - `frontend/js/checkout.js`: báo giá từ backend, nhập người nhận và gửi đơn.
 - `frontend/js/payment-result.js`: kiểm tra kết quả thanh toán đã được backend xác nhận.
 
@@ -86,10 +87,12 @@ Mở `http://127.0.0.1:3000`. Live Server có thể dùng để xem giao diện 
 ## Tương tác và dữ liệu demo
 
 - Danh sách sản phẩm, giá, trạng thái và tồn kho tải từ API backend; admin có thể thêm/sửa và cập nhật tồn kho.
-- Giỏ hàng, yêu thích và so sánh dùng `localStorage` của trình duyệt hiện tại; các dữ liệu này chưa đồng bộ giữa thiết bị hoặc người dùng.
+- Khách lưu giỏ hàng/yêu thích/so sánh trên trình duyệt. Khi đăng nhập, dữ liệu được gộp và đồng bộ với tài khoản; khi đăng xuất, dữ liệu tài khoản được xóa khỏi bộ nhớ cục bộ.
+- Đánh giá sản phẩm được chia sẻ công khai. Người đăng nhập được đánh giá; nhãn “Đã mua hàng” chỉ xuất hiện với đơn đã hoàn tất.
+- Chatbot gọi Gemini qua backend; API key chỉ nằm trong biến môi trường backend, không gửi xuống trình duyệt.
 - Một số giá và mô tả trong dữ liệu khởi tạo vẫn là dữ liệu mẫu, cần xác nhận trước khi kinh doanh.
 - Các banner hiện dùng tệp trong `frontend/assets/banners/`; ảnh nguồn được giữ trong `frontend/assets/source-images/`.
-- Không nhập thông tin cá nhân hoặc thanh toán thật vào các biểu mẫu demo.
+- Không nhập mật khẩu, OTP hoặc thông tin thẻ vào chatbot. Không dùng thông tin thanh toán thật trên bản demo.
 
 ## Backend hiện có
 
@@ -108,8 +111,4 @@ Khi dùng PostgreSQL, chạy `npm run db:import` một lần để nhập dữ l
 
 ## Giới hạn bản demo
 
-Các luồng đặt đơn, tài khoản, tra cứu và thanh toán đã kết nối API backend. VNPay hiện dùng sandbox; đối soát chuyển khoản vẫn do admin xác nhận. Các mục dưới đây vẫn cần hoàn thiện trước khi dùng cho bán hàng thật:
-
-- Gửi đánh giá chỉ khi đơn đã được giao cho tài khoản đã mua.
-
-Một số tính năng đánh giá đã xác minh và các dịch vụ vận hành khác vẫn cần hoàn thiện trước khi bán hàng thật.
+Các luồng đặt đơn, tài khoản, đánh giá, hỗ trợ và chat AI đã kết nối API backend. VNPay hiện dùng sandbox; đối soát chuyển khoản vẫn do admin xác nhận. Chính sách vận chuyển/đổi trả/bảo hành hiện là nội dung mẫu, cần được cửa hàng xác nhận trước khi bán hàng thật.

@@ -5,7 +5,7 @@ import { getAuthToken, getCachedAuthUserId, getCurrentUser } from './auth-sessio
 const WISHLIST_KEY = 'techzone-wishlist-v1';
 const WISHLIST_PREFIX = `${WISHLIST_KEY}:`;
 const COMPARE_KEY = 'techzone-compare-v1';
-const read = key => { try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; } };
+const read = key => { try { const value = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(value) ? value : []; } catch { return []; } };
 const write = (key, value) => localStorage.setItem(key, JSON.stringify(value));
 const savedProducts = ids => ids.map(id => products.find(product => product.id === id)).filter(Boolean);
 let wishlistUserId = getCachedAuthUserId();
@@ -30,7 +30,7 @@ async function ensureWishlistUser() {
 }
 
 function readWishlist() {
-  if (!wishlistUserId) return [];
+  if (!wishlistUserId) return read(WISHLIST_KEY);
   const key = `${WISHLIST_PREFIX}${wishlistUserId}`;
   if (localStorage.getItem(key) === null && localStorage.getItem(WISHLIST_KEY) !== null) {
     write(key, read(WISHLIST_KEY));
@@ -40,7 +40,39 @@ function readWishlist() {
 }
 
 function writeWishlist(ids) {
-  if (wishlistUserId) write(`${WISHLIST_PREFIX}${wishlistUserId}`, ids);
+  write(wishlistUserId ? `${WISHLIST_PREFIX}${wishlistUserId}` : WISHLIST_KEY, ids);
+}
+
+export function setWishlistUserId(userId) {
+  wishlistUserId = userId || '';
+}
+
+export function getWishlistIds() {
+  return [...readWishlist()];
+}
+
+export function replaceWishlistIds(ids, { notify = false } = {}) {
+  writeWishlist([...new Set(ids)]);
+  syncButtons();
+  if (notify) document.dispatchEvent(new CustomEvent('techzone:saved-change'));
+}
+
+export function getCompareIds() {
+  return [...read(COMPARE_KEY)];
+}
+
+export function replaceCompareIds(ids, { notify = false } = {}) {
+  write(COMPARE_KEY, [...new Set(ids)].slice(0, 4));
+  syncButtons();
+  if (notify) document.dispatchEvent(new CustomEvent('techzone:saved-change'));
+}
+
+export function clearSavedProducts() {
+  for (const key of Object.keys(localStorage)) {
+    if (key === WISHLIST_KEY || key.startsWith(WISHLIST_PREFIX) || key === COMPARE_KEY) localStorage.removeItem(key);
+  }
+  wishlistUserId = '';
+  syncButtons();
 }
 
 function renderCompareTray(ids) {
@@ -97,19 +129,17 @@ document.addEventListener('click', async event => {
   if (!favorite && !comparison) return;
   event.preventDefault();
   event.stopPropagation();
-  if (favorite && !getAuthToken()) {
-    location.href = 'auth.html?next=favorites';
-    return;
-  }
   if (favorite) {
-    try {
-      if (!await ensureWishlistUser()) {
-        toast('Không thể xác định tài khoản để lưu yêu thích. Vui lòng đăng nhập lại.');
+    if (getAuthToken()) {
+      try {
+        if (!await ensureWishlistUser()) {
+          toast('Không thể xác định tài khoản để lưu yêu thích. Vui lòng đăng nhập lại.');
+          return;
+        }
+      } catch (error) {
+        toast(`Không thể xác minh tài khoản: ${error.message}`);
         return;
       }
-    } catch (error) {
-      toast(`Không thể xác minh tài khoản: ${error.message}`);
-      return;
     }
     const id = favorite.dataset.wishlist, ids = readWishlist(), exists = ids.includes(id);
     writeWishlist(exists ? ids.filter(item => item !== id) : [...ids, id]);

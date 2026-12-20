@@ -4,6 +4,7 @@ import { HttpError, sendSuccess } from '../utils/http.js';
 import { requireAuth } from '../utils/auth.js';
 import { isBankTransferConfigured, isVnpayConfigured } from '../utils/payments.js';
 import { refreshCustomerPurchaseStats } from '../utils/customerStats.js';
+import { removePurchasedCartItems } from '../utils/userCart.js';
 import { getPaymentDetails, paymentHoldDuration } from './paymentController.js';
 
 function resolveItems(db, cart) {
@@ -15,7 +16,7 @@ function resolveItems(db, cart) {
       throw new HttpError(400, 'INVALID_CART', 'Thông tin sản phẩm trong giỏ không hợp lệ.');
     }
     const quantity = Number(item.quantity);
-    if (!Number.isSafeInteger(quantity) || quantity < 1) throw new HttpError(400, 'INVALID_QUANTITY', 'Số lượng sản phẩm không hợp lệ.');
+    if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 99) throw new HttpError(400, 'INVALID_QUANTITY', 'Số lượng sản phẩm phải từ 1 đến 99.');
     const product = (db.products || []).find(productItem => productItem.id === item.productId || productItem.id === item.id);
     if (!product) throw new HttpError(404, 'PRODUCT_NOT_FOUND', `Không tìm thấy sản phẩm: ${item.productId || item.id || ''}`);
     const combinedQuantity = (quantitiesByProduct.get(product.id) || 0) + quantity;
@@ -152,8 +153,8 @@ export async function createOrder(req, res) {
         throw new HttpError(400, 'INVALID_QUANTITY', 'Số lượng sản phẩm không hợp lệ.');
       }
       const quantity = Number(item.quantity);
-      if (!Number.isSafeInteger(quantity) || quantity < 1) {
-        throw new HttpError(400, 'INVALID_QUANTITY', 'Số lượng sản phẩm không hợp lệ.');
+      if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 99) {
+        throw new HttpError(400, 'INVALID_QUANTITY', 'Số lượng sản phẩm phải từ 1 đến 99.');
       }
       const product = db.products.find(productItem =>
         productItem.id === item.productId || productItem.id === item.id || productItem.name === item.name
@@ -165,8 +166,8 @@ export async function createOrder(req, res) {
         throw new HttpError(409, 'OUT_OF_STOCK', `Sản phẩm ${product.name} hiện không kinh doanh.`);
       }
       const requestedQuantity = (requestedQuantities.get(product.id) || 0) + quantity;
-      if (!Number.isSafeInteger(requestedQuantity)) {
-        throw new HttpError(400, 'INVALID_QUANTITY', 'Số lượng sản phẩm không hợp lệ.');
+      if (!Number.isSafeInteger(requestedQuantity) || requestedQuantity > 99) {
+        throw new HttpError(400, 'INVALID_QUANTITY', 'Số lượng sản phẩm phải từ 1 đến 99.');
       }
       requestedQuantities.set(product.id, requestedQuantity);
     }
@@ -236,6 +237,7 @@ export async function createOrder(req, res) {
 
     db.orders ||= [];
     db.orders.unshift(order);
+    if (isCod) removePurchasedCartItems(db, user.id, resolvedItems);
     if (!isCod) {
       db.payments ||= [];
       db.payments.push({

@@ -77,7 +77,8 @@
       "color": "#eaf5fb",
       "badge": "Khuyến mãi",
       "brand": "Apple",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "iphone-17-pro-256gb",
@@ -97,7 +98,8 @@
       "color": "#eaf5fb",
       "badge": "Khuyến mãi",
       "brand": "Apple",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "samsung-galaxy-s26-256gb",
@@ -116,7 +118,8 @@
       "color": "#eaf5fb",
       "badge": "Trợ giá thu cũ",
       "brand": "Samsung",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "samsung-galaxy-z-fold7-256gb",
@@ -135,7 +138,8 @@
       "color": "#eaf5fb",
       "badge": "Trợ giá thu cũ",
       "brand": "Samsung",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "xiaomi-15t-256gb",
@@ -154,7 +158,8 @@
       "color": "#eaf5fb",
       "badge": "Trợ giá thu cũ",
       "brand": "Xiaomi",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "xiaomi-pad-8-128gb",
@@ -172,7 +177,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Xiaomi",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "macbook-neo",
@@ -192,7 +198,8 @@
       "color": "#eaf5fb",
       "badge": "Khuyến mãi",
       "brand": "Mac",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "macbook-air-13-inch-m5",
@@ -210,7 +217,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Mac",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "macbook-pro-14-inch",
@@ -228,7 +236,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Mac",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "asus-zenbook-14-oled-um3406",
@@ -246,7 +255,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "ASUS",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "asus-vivobook-s16-s3607",
@@ -264,7 +274,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "ASUS",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "asus-rog-strix-scar-18-2026",
@@ -282,7 +293,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "ASUS",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "samsung-galaxy-buds4-pro",
@@ -301,7 +313,8 @@
       "color": "#eaf5fb",
       "badge": "Khuyến mãi",
       "brand": "Samsung",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "samsung-galaxy-buds4",
@@ -319,7 +332,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Samsung",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "samsung-galaxy-buds3-fe",
@@ -337,7 +351,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Samsung",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "sony-wh-1000xm5",
@@ -355,7 +370,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Sony",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "sony-wf-1000xm5",
@@ -373,7 +389,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Sony",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "apple-airpods-pro-3",
@@ -391,7 +408,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Apple",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "apple-watch-series-12",
@@ -409,7 +427,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Apple",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "apple-watch-se-3",
@@ -427,7 +446,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Apple",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "apple-watch-ultra-4",
@@ -445,7 +465,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Apple",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "samsung-galaxy-watch8",
@@ -463,7 +484,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Samsung",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "xiaomi-watch-s4",
@@ -481,7 +503,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Xiaomi",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "canon-eos-r50",
@@ -499,7 +522,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Canon",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "xiaomi-robot-vacuum-6",
@@ -517,7 +541,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Xiaomi",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "xiaomi-robot-vacuum-h50-pro",
@@ -535,7 +560,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Xiaomi",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "mijia-smart-air-purifier-6",
@@ -553,7 +579,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Mijia",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "xiaomi-smart-air-fryer-6-5l",
@@ -571,7 +598,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Xiaomi",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "mijia-front-load-washer-dryer-10-5kg",
@@ -589,7 +617,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Mijia",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "mijia-refrigerator-cross-door-510l",
@@ -607,7 +636,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Mijia",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "apple-magsafe-charger",
@@ -626,7 +656,8 @@
       "color": "#eaf5fb",
       "badge": "Khuyến mãi",
       "brand": "Apple",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "apple-airtag-4-pack",
@@ -644,7 +675,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Apple",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "apple-pencil-pro",
@@ -663,7 +695,8 @@
       "color": "#eaf5fb",
       "badge": "Khuyến mãi",
       "brand": "Apple",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "samsung-45w-power-adapter",
@@ -681,7 +714,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Samsung",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "xiaomi-power-bank-20000mah-33w",
@@ -699,7 +733,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Xiaomi",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "logitech-mx-master-3s",
@@ -717,7 +752,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Logitech",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "mac-mini-m4",
@@ -735,7 +771,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Mac",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "mac-studio-m4-max",
@@ -753,7 +790,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Mac",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "asus-rog-strix-g16ch",
@@ -771,7 +809,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "ASUS",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "asus-proart-display-6k-pa32qcv",
@@ -789,7 +828,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "ASUS",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "asus-tuf-gaming-vg279qe5a",
@@ -807,7 +847,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "ASUS",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "asus-zenscreen-mb166c",
@@ -825,7 +866,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "ASUS",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "xiaomi-tv-a-pro-32-2026",
@@ -843,7 +885,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Xiaomi",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "xiaomi-tv-s-mini-led-65-2026",
@@ -861,7 +904,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Xiaomi",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "xiaomi-smart-display-s-mini-led-85-2026",
@@ -879,7 +923,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Xiaomi",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "samsung-oled-s95h-65-inch",
@@ -897,7 +942,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Samsung",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "samsung-neo-qled-qn80h-65-inch",
@@ -915,7 +961,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Samsung",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "samsung-the-frame-65-inch",
@@ -933,7 +980,8 @@
       "color": "#eaf5fb",
       "badge": "Ưu đãi tốt",
       "brand": "Samsung",
-      "stock": 20
+      "stock": 20,
+      "updatedAt": "legacy"
     },
     {
       "id": "iphone-15-128gb-hang-cu",
@@ -951,7 +999,8 @@
       "color": "#eaf5fb",
       "badge": "Hàng cũ",
       "brand": "Apple",
-      "stock": 3
+      "stock": 3,
+      "updatedAt": "legacy"
     },
     {
       "id": "samsung-galaxy-s24-256gb-hang-cu",
@@ -969,7 +1018,8 @@
       "color": "#eaf5fb",
       "badge": "Hàng cũ",
       "brand": "Samsung",
-      "stock": 3
+      "stock": 3,
+      "updatedAt": "legacy"
     },
     {
       "id": "ipad-air-5-64gb-hang-cu",
@@ -987,7 +1037,8 @@
       "color": "#eaf5fb",
       "badge": "Hàng cũ",
       "brand": "Apple",
-      "stock": 3
+      "stock": 3,
+      "updatedAt": "legacy"
     },
     {
       "id": "macbook-air-m2-13-inch-hang-cu",
@@ -1005,7 +1056,8 @@
       "color": "#eaf5fb",
       "badge": "Hàng cũ",
       "brand": "Mac",
-      "stock": 3
+      "stock": 3,
+      "updatedAt": "legacy"
     },
     {
       "id": "sony-wh-1000xm4-hang-cu",
@@ -1023,7 +1075,8 @@
       "color": "#eaf5fb",
       "badge": "Hàng cũ",
       "brand": "Sony",
-      "stock": 3
+      "stock": 3,
+      "updatedAt": "legacy"
     },
     {
       "id": "apple-watch-series-9-gps-45mm-hang-cu",
@@ -1041,7 +1094,8 @@
       "color": "#eaf5fb",
       "badge": "Hàng cũ",
       "brand": "Apple",
-      "stock": 3
+      "stock": 3,
+      "updatedAt": "legacy"
     }
   ],
   "orders": [],
@@ -1064,7 +1118,54 @@
       "passwordHash": "fa29c766fbb90108f1f5e7280645fffe5eaedbbd36f3ea6d5f7ee9bce7b28be399207e20e6ae0c78ebc34caee02709bb5abf34d312b047bb6873350882e7c404",
       "passwordSalt": "028ef663638857237be509eb5ea0923a",
       "createdAt": "2026-12-09T04:40:40.977Z"
+    },
+    {
+      "id": "user-1797775096659-9e614206",
+      "name": "Zung Fan",
+      "email": "zungdameu2005@gmail.com",
+      "phone": "0792053504",
+      "role": "customer",
+      "passwordHash": "ac1a52c6f2733f923e96502d56e6e6e041721356c25da54a54fbffc0275239e66284407a6e864f508ad5edafc2c04d4d402cf034d8c622ac18bfa20f1f75be97",
+      "passwordSalt": "84af7f4b0bfe1bee56be74a679a451de",
+      "createdAt": "2026-12-20T13:58:16.659Z"
     }
   ],
-  "sessions": []
+  "sessions": [
+    {
+      "token": "26ae727c2e3afc836387530510eaf99fd14da0a07bc9ee4f27a0773966730df8",
+      "userId": "user-1797775096659-9e614206",
+      "createdAt": 1797775096662,
+      "remember": false,
+      "expiresAt": 1797861496662
+    },
+    {
+      "token": "c09269ea016e30353b85faecb26f6ab08a2fcecf17021ae9db83d0aeea926ae6",
+      "userId": "user-1797775096659-9e614206",
+      "createdAt": 1797779713051,
+      "remember": false,
+      "expiresAt": 1797866113051
+    }
+  ],
+  "authLoginAttempts": {},
+  "userWishlists": {
+    "user-1797775096659-9e614206": []
+  },
+  "userCompares": {
+    "user-1797775096659-9e614206": []
+  },
+  "productReviews": [
+    {
+      "id": "d12f56da-6f17-4909-bcb8-862a43f2662c",
+      "productId": "iphone-17-256gb",
+      "userId": "user-1797775096659-9e614206",
+      "authorName": "Zung Fan",
+      "rating": 5,
+      "title": "",
+      "content": "sản phẩm này ngon ae",
+      "verified": false,
+      "status": "visible",
+      "createdAt": "2026-12-20T15:50:03.564Z",
+      "updatedAt": "2026-12-20T15:50:03.564Z"
+    }
+  ]
 }
