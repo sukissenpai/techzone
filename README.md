@@ -1,114 +1,113 @@
 # TechZone — Website thương mại điện tử thiết bị công nghệ
 
-TechZone là đồ án website bán lẻ thiết bị công nghệ như điện thoại, máy tính bảng, laptop, âm thanh và phụ kiện. Repository gồm giao diện cửa hàng, các trang hỗ trợ, khu vực quản trị và một bộ khung API quản trị riêng.
+TechZone là đồ án thương mại điện tử bán điện thoại, laptop, máy tính bảng, thiết bị âm thanh và phụ kiện. Dự án gồm website cửa hàng, API Node.js và giao diện quản trị.
 
-> **Trạng thái hiện tại:** Cửa hàng và admin dùng API Node.js cho catalog, tồn kho, tài khoản, đơn hàng, giỏ hàng, đánh giá và hỗ trợ Gemini. Để nhiều máy dùng chung dữ liệu, cấu hình PostgreSQL qua `DATABASE_URL`; hướng dẫn có trong [`backend/README.md`](backend/README.md).
+## Tính năng
 
-## Mục lục
+- Trang chủ, danh mục, tìm kiếm, lọc và sắp xếp sản phẩm.
+- Chi tiết sản phẩm, đánh giá, yêu thích và so sánh.
+- Giỏ hàng, thanh toán COD, VietQR và VNPay Sandbox khi đã cấu hình.
+- Đăng ký, đăng nhập bằng email/mật khẩu hoặc Google; tài khoản admin đăng nhập qua cùng trang và được chuyển tới trang quản trị.
+- Quên mật khẩu bằng OTP email; đổi email hồ sơ bằng OTP email và đổi số điện thoại bằng OTP SMS khi Twilio được cấu hình.
+- Tài khoản cá nhân, lịch sử và chi tiết đơn hàng.
+- Trang cửa hàng gần bạn dùng định vị trình duyệt, sắp xếp theo khoảng cách và hiển thị bản đồ OpenStreetMap tương tác.
+- KOL review video gắn với sản phẩm trong danh mục; trung tâm hỗ trợ, tin công nghệ và trang chính sách.
+- Quản trị sản phẩm, danh mục, đơn hàng, khuyến mãi, đánh giá và yêu cầu hỗ trợ.
 
-- [Cấu trúc dự án](#cấu-trúc-dự-án)
-- [Chạy cửa hàng và admin](#chạy-cửa-hàng-và-admin)
-- [Các trang trong frontend](#các-trang-trong-frontend)
-- [Tương tác và dữ liệu demo](#tương-tác-và-dữ-liệu-demo)
-- [Backend hiện có](#backend-hiện-có)
-- [Giới hạn bản demo](#giới-hạn-bản-demo)
-
-## Cấu trúc dự án
+## Cấu trúc thư mục
 
 ```text
 TMDT_FINAL/
-├── frontend/                   # Website cửa hàng và giao diện quản trị
-│   ├── index.html              # Trang chủ
-│   ├── products.html           # Danh sách, tìm kiếm và lọc sản phẩm
-│   ├── product-detail.html     # Chi tiết và đánh giá sản phẩm
-│   ├── cart.html               # Giỏ hàng
-│   ├── checkout.html           # Tạo đơn và chọn phương thức thanh toán
-│   ├── saved-products.html     # Yêu thích và so sánh
-│   ├── account.html            # Thông tin cá nhân và lịch sử mua hàng
-│   ├── auth.html                # Đăng nhập / đăng ký tài khoản
-│   ├── admin.html               # Giao diện quản trị
-│   ├── about.html, stores.html, customer-service.html,
-│   │   buying-guide.html, shipping.html, payment.html,
-│   │   returns.html, warranty.html, careers.html,
-│   │   news.html, reviews.html  # Trang thông tin và nội dung
-│   ├── assets/                  # Banner và ảnh giao diện
-│   ├── css/                     # CSS nền, thành phần, responsive và theo trang
-│   └── js/                      # Catalog và xử lý tương tác frontend
-├── backend/                     # API Node.js cho khu vực quản trị
-│   ├── data/db.json             # Lưu trữ local; có thể nhập sang PostgreSQL
-│   ├── server.js                # REST API
-│   ├── seed.js                  # Tạo lại dữ liệu khởi tạo
-│   └── package.json
+├── frontend/                  # HTML, CSS, JavaScript và ảnh giao diện
+│   ├── assets/                # Banner, ảnh sản phẩm và tài nguyên frontend
+│   ├── css/                   # Styles dùng chung và theo từng trang
+│   └── js/                    # Tương tác giao diện và gọi API
+├── backend/                   # Node.js REST API và logic nghiệp vụ
+│   ├── controllers/           # Xử lý xác thực, OTP, đơn hàng, thanh toán...
+│   ├── routes/                # Định tuyến API
+│   ├── utils/                 # Database, xác thực và tiện ích dùng chung
+│   ├── data/db.json           # Cơ sở dữ liệu local mặc định
+│   ├── .env.example           # Mẫu biến môi trường
+│   └── README.md              # Hướng dẫn API và triển khai backend
 └── README.md
 ```
 
-### Một số tệp frontend chính
+## Yêu cầu
 
-- `frontend/js/catalog.js`: tải catalog từ API và dựng thẻ sản phẩm.
-- `frontend/js/products-page.js`: lọc theo danh mục, thương hiệu, khoảng giá; tìm kiếm và sắp xếp.
-- `frontend/js/cart.js`, `cart-page.js`: giỏ hàng cho khách và tài khoản.
-- `frontend/js/saved-products.js`: yêu thích và tối đa 4 sản phẩm so sánh; đồng bộ tài khoản trong `account-data-sync.js`.
-- `frontend/js/product-detail.js`: trang chi tiết và đánh giá sản phẩm.
-- `frontend/js/contact-widget.js`: widget FAQ, gửi câu hỏi và chat Gemini dùng chung.
-- `frontend/js/checkout.js`: báo giá từ backend, nhập người nhận và gửi đơn.
-- `frontend/js/payment-result.js`: kiểm tra kết quả thanh toán đã được backend xác nhận.
+- Node.js 18 trở lên.
+- npm.
+- Kết nối internet để tải font, bản đồ OpenStreetMap, video nhúng và các dịch vụ bên ngoài.
 
-## Chạy cửa hàng và admin
+## Chạy local
 
-Các trang cần API dùng đường dẫn cùng origin. Chạy backend để phục vụ cả frontend lẫn API:
+Mở terminal tại thư mục dự án:
 
 ```powershell
 cd backend
 npm install
+Copy-Item .env.example .env
 npm start
 ```
 
-Mở `http://127.0.0.1:3000`. Live Server có thể dùng để xem giao diện tĩnh, nhưng các chức năng gọi API cần được phục vụ cùng Node.js backend.
+Mở website tại <http://127.0.0.1:3000>. Backend phục vụ cả frontend và API cùng origin. Dùng địa chỉ này để kiểm tra đầy đủ chức năng đăng nhập, tài khoản, giỏ hàng, đặt hàng và quản trị. Trạng thái API xem tại <http://127.0.0.1:3000/api/health>.
 
-## Các trang trong frontend
+Không chạy `npm run seed` nếu muốn giữ dữ liệu local hiện có: lệnh này ghi đè `backend/data/db.json` khi đang dùng JSON local.
+
+## Cấu hình dịch vụ tùy chọn
+
+Điền giá trị vào `backend/.env`. Không commit file `.env`, mật khẩu ứng dụng, token hoặc connection string.
+
+| Biến | Dùng cho |
+|---|---|
+| `SMTP_USER`, `SMTP_PASS`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` | OTP xác minh email và quên mật khẩu. Với Gmail, dùng App Password. |
+| `GOOGLE_CLIENT_ID` | Đăng nhập bằng Google. |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` | OTP SMS bằng Twilio Verify. Tài khoản Twilio trial có thể chỉ gửi đến số đã xác minh. |
+| `DATABASE_URL` | PostgreSQL dùng chung. Nếu bỏ trống khi chạy local, backend lưu ở `backend/data/db.json`. Production yêu cầu biến này. |
+| `AI_API_KEY` hoặc `GEMINI_API_KEY`, `AI_MODEL` | Chat hỗ trợ Gemini. |
+| `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_RETURN_URL`, `VNPAY_URL` | VNPay Sandbox. |
+| `BANK_BIN`, `BANK_ACCOUNT`, `BANK_ACCOUNT_NAME` | Thông tin tạo VietQR. |
+
+Nếu SMTP chưa cấu hình, giao diện gửi OTP sẽ nhận lỗi cấu hình từ backend. Email chưa đăng ký sẽ được báo ngay khi yêu cầu OTP quên mật khẩu; tài khoản chỉ dùng Google cần đăng nhập bằng Google.
+
+## Trang chính
 
 | Trang | Tệp | Nội dung |
 |---|---|---|
-| Trang chủ | `frontend/index.html` | Banner, danh mục, deal, sản phẩm nổi bật, KOL review và tin công nghệ |
-| Danh sách sản phẩm | `frontend/products.html` | Tìm theo tên, lọc thương hiệu và khoảng giá, sắp xếp, chọn danh mục |
-| Chi tiết sản phẩm | `frontend/product-detail.html` | Giá và tồn kho từ API, thông tin cơ bản, yêu thích/so sánh và phần đánh giá |
-| Giỏ hàng | `frontend/cart.html` | Thêm, xóa, tăng giảm số lượng sản phẩm; lưu trong trình duyệt |
-| Thanh toán | `frontend/checkout.html` | Báo giá và tạo đơn qua API; hỗ trợ COD, VietQR và VNPay Sandbox khi đã cấu hình |
-| Yêu thích và so sánh | `frontend/saved-products.html` | Danh sách yêu thích; bảng so sánh từ 2 đến 4 sản phẩm |
-| Tài khoản | `frontend/account.html` | Thông tin cá nhân, lịch sử và chi tiết đơn hàng |
-| Đăng nhập / đăng ký | `frontend/auth.html` | Đăng nhập và đăng ký qua API |
-| Quản trị | `frontend/admin.html` | Dashboard và quản lý dữ liệu qua API |
-| Cửa hàng gần bạn | `frontend/stores.html` | Danh sách địa điểm minh họa |
-| Hỗ trợ | `frontend/customer-service.html` | Trung tâm hỗ trợ và biểu mẫu demo |
-| Chuyện công nghệ | `frontend/news.html` | Trang bài viết công nghệ |
-| KOL review | `frontend/reviews.html` | Khung video review; URL video có thể được bổ sung sau |
-| Chính sách | `about.html`, `buying-guide.html`, `shipping.html`, `payment.html`, `returns.html`, `warranty.html`, `careers.html` trong `frontend/` | Các trang thông tin và hỗ trợ khách hàng |
+| Trang chủ | `frontend/index.html` | Banner, danh mục, ưu đãi, sản phẩm và KOL review |
+| Danh sách sản phẩm | `frontend/products.html` | Tìm kiếm, lọc thương hiệu/giá và sắp xếp |
+| Chi tiết sản phẩm | `frontend/product-detail.html` | Thông tin, đánh giá, yêu thích và so sánh |
+| Giỏ hàng | `frontend/cart.html` | Chỉnh số lượng và xem tổng tiền |
+| Thanh toán | `frontend/checkout.html` | Thông tin người nhận, tạo đơn và phương thức thanh toán |
+| Tài khoản | `frontend/account.html` | Thông tin cá nhân, OTP và lịch sử mua hàng |
+| Đăng nhập | `frontend/auth.html` | Đăng nhập/đăng ký, Google và quên mật khẩu bằng OTP email |
+| Cửa hàng gần bạn | `frontend/stores.html` | Định vị, danh sách cửa hàng, bản đồ và chỉ đường |
+| Yêu thích/so sánh | `frontend/saved-products.html` | Danh sách đã lưu và bảng so sánh sản phẩm |
+| KOL review | `frontend/reviews.html` | Video YouTube Shorts nhúng trong trang |
+| Quản trị | `frontend/admin.html` | Quản lý dữ liệu cửa hàng; đăng nhập bằng trang tài khoản chung |
 
-## Tương tác và dữ liệu demo
+Các trang thông tin như hướng dẫn mua hàng, giao hàng, thanh toán, đổi trả, bảo hành và chăm sóc khách hàng nằm trong `frontend/`.
 
-- Danh sách sản phẩm, giá, trạng thái và tồn kho tải từ API backend; admin có thể thêm/sửa và cập nhật tồn kho.
-- Khách lưu giỏ hàng/yêu thích/so sánh trên trình duyệt. Khi đăng nhập, dữ liệu được gộp và đồng bộ với tài khoản; khi đăng xuất, dữ liệu tài khoản được xóa khỏi bộ nhớ cục bộ.
-- Đánh giá sản phẩm được chia sẻ công khai. Người đăng nhập được đánh giá; nhãn “Đã mua hàng” chỉ xuất hiện với đơn đã hoàn tất.
-- Chatbot gọi Gemini qua backend; API key chỉ nằm trong biến môi trường backend, không gửi xuống trình duyệt.
-- Một số giá và mô tả trong dữ liệu khởi tạo vẫn là dữ liệu mẫu, cần xác nhận trước khi kinh doanh.
-- Các banner hiện dùng tệp trong `frontend/assets/banners/`; ảnh nguồn được giữ trong `frontend/assets/source-images/`.
-- Không nhập mật khẩu, OTP hoặc thông tin thẻ vào chatbot. Không dùng thông tin thanh toán thật trên bản demo.
+## Dữ liệu và giới hạn demo
 
-## Backend hiện có
+- Local mặc định dùng JSON tại `backend/data/db.json`; không đưa file này vào commit nếu chứa dữ liệu cá nhân hoặc dữ liệu thử nghiệm riêng.
+- Khi cấu hình `DATABASE_URL`, backend dùng PostgreSQL. Hướng dẫn nhập dữ liệu và triển khai xem tại [`backend/README.md`](backend/README.md).
+- Danh sách cửa hàng và tọa độ bản đồ hiện là dữ liệu minh họa, không phải vị trí chi nhánh đã xác nhận.
+- Một số sản phẩm, giá và chính sách là dữ liệu mẫu; cần xác nhận trước khi dùng kinh doanh thật.
+- Google, SMTP, Twilio, Gemini và cổng thanh toán cần cấu hình riêng. VNPay đang hướng tới Sandbox; đối soát chuyển khoản có thể cần admin xác nhận.
+- Không gửi mật khẩu, OTP hoặc thông tin thẻ cho chatbot. Không dùng thông tin thanh toán thật trong môi trường demo.
 
-Backend là ứng dụng Node.js trong `backend/`. Local mặc định lưu dữ liệu trong `backend/data/db.json`; khi cấu hình `DATABASE_URL`, backend dùng PostgreSQL chung cho cửa hàng và tất cả admin. Tạo đơn cần đăng nhập; VNPay Sandbox và chuyển khoản chỉ hoạt động khi được cấu hình. Yêu cầu Node.js 18 trở lên.
+## Backend và API
+
+Backend Node.js nằm trong `backend/`. Tệp [`backend/README.md`](backend/README.md) có hướng dẫn API, PostgreSQL, Render và quản trị viên. API health trả loại lưu trữ hiện tại (`json` hoặc `postgresql`).
+
+Các lệnh backend:
 
 ```powershell
-cd backend
-npm start
+npm start                 # Chạy API và phục vụ frontend
+npm run dev               # Chạy với Node watch
+npm test                  # Chạy kiểm thử backend
+npm run db:import         # Nhập dữ liệu JSON sang PostgreSQL
+npm run admin:promote -- admin@example.com
 ```
 
-API và website mặc định tại `http://127.0.0.1:3000`. Có thể xem trạng thái ở `http://127.0.0.1:3000/api/health`.
-
-Các endpoint được mô tả chi tiết trong [`backend/README.md`](backend/README.md), bao gồm dữ liệu tổng quan, sản phẩm, tồn kho, đơn hàng, khách hàng, danh mục, khuyến mãi và cài đặt.
-
-Khi dùng PostgreSQL, chạy `npm run db:import` một lần để nhập dữ liệu JSON hiện có. Các admin cùng thao tác trên một nguồn dữ liệu; trang quản trị tự làm mới và báo xung đột khi nhiều người cùng sửa một sản phẩm. Để thêm admin, thành viên đăng ký tài khoản rồi quản trị viên hiện tại chạy `npm run admin:promote -- email`. Xem [`backend/README.md`](backend/README.md) để cấu hình database và migration.
-
-## Giới hạn bản demo
-
-Các luồng đặt đơn, tài khoản, đánh giá, hỗ trợ và chat AI đã kết nối API backend. VNPay hiện dùng sandbox; đối soát chuyển khoản vẫn do admin xác nhận. Chính sách vận chuyển/đổi trả/bảo hành hiện là nội dung mẫu, cần được cửa hàng xác nhận trước khi bán hàng thật.
+Chạy các lệnh trên từ thư mục `backend`. Trước khi import dữ liệu hoặc chạy seed trên database dùng chung, hãy đọc kỹ hướng dẫn trong `backend/README.md`.

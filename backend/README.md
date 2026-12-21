@@ -15,6 +15,8 @@ Mở `http://127.0.0.1:3000`. Cửa hàng và admin được phục vụ cùng o
 
 Sao chép `backend/.env.example` thành `backend/.env` nếu cần cấu hình local. Đặt `DATABASE_URL` cho Neon và `AI_API_KEY` (hoặc `GEMINI_API_KEY`) cho Gemini ở backend; không commit `.env` và không gửi các khóa này qua chat. `AI_MODEL` mặc định là `gemini-3.5-flash-lite`, model Flash-Lite có độ trễ thấp.
 
+Để gửi OTP email cho xác minh hồ sơ và quên mật khẩu, cấu hình `SMTP_USER` và `SMTP_PASS` (Gmail cần App Password); có thể đặt thêm `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`. Để bật Google login, đặt `GOOGLE_CLIENT_ID`. Để gửi OTP SMS, cấu hình `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` và `TWILIO_VERIFY_SERVICE_SID`. Tài khoản Twilio trial có thể yêu cầu xác minh số nhận.
+
 Tạo lại dữ liệu mẫu local:
 
 ```bash
@@ -73,7 +75,9 @@ Thành viên cần đăng nhập lại để vào trang quản trị. Không có
 - `GET/POST /api/admin/promotions`, `PATCH/DELETE /api/admin/promotions/:id`: quản lý mã, hạn dùng và mức giảm phần trăm hoặc số tiền cố định.
 - `POST /api/orders/quote` và `POST /api/orders`: kiểm tra mã còn hiệu lực và tính giảm giá trên tiền hàng. Mỗi đơn áp dụng một mã; không giảm vào phí ship và không giới hạn lượt sử dụng.
 - `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`
-- Mật khẩu đăng ký phải dài 12–128 ký tự. Sau 5 lần đăng nhập sai trong 15 phút, tài khoản bị giới hạn đăng nhập 15 phút; tài khoản hiện hữu vẫn có thể đăng nhập bằng mật khẩu cũ. Phiên đăng nhập mặc định hết hạn sau 24 giờ; chọn “Ghi nhớ đăng nhập” sẽ giữ phiên 30 ngày. Khôi phục mật khẩu qua email chưa được tích hợp.
+- Mật khẩu đăng ký và đặt lại phải dài 12–128 ký tự. Sau 5 lần đăng nhập sai trong 15 phút, tài khoản bị giới hạn đăng nhập 15 phút; tài khoản hiện hữu vẫn có thể đăng nhập bằng mật khẩu cũ. Phiên đăng nhập mặc định hết hạn sau 24 giờ; chọn “Ghi nhớ đăng nhập” sẽ giữ phiên 30 ngày. Email chưa đăng ký được báo tại bước yêu cầu OTP; tài khoản Google-only dùng Google login.
+- `POST /api/auth/password-reset/request`: yêu cầu OTP khôi phục mật khẩu qua email. OTP hết hạn sau 10 phút.
+- `POST /api/auth/password-reset`: xác nhận `{ "email": "...", "otp": "123456", "password": "...", "passwordConfirm": "..." }`, đổi mật khẩu và thu hồi các phiên đăng nhập cũ.
 - `POST /api/orders`, `GET /api/orders/lookup?code=...&phone=...`
 - `GET /api/payments/config`, `GET /api/payments/orders/:id`
 - `GET /api/payments/vnpay/ipn`, `GET /api/payments/vnpay/return`
