@@ -1128,6 +1128,16 @@
       "passwordHash": "ac1a52c6f2733f923e96502d56e6e6e041721356c25da54a54fbffc0275239e66284407a6e864f508ad5edafc2c04d4d402cf034d8c622ac18bfa20f1f75be97",
       "passwordSalt": "84af7f4b0bfe1bee56be74a679a451de",
       "createdAt": "2026-12-20T13:58:16.659Z"
+    },
+    {
+      "id": "user-1797831329843-c09fa9b3",
+      "name": "Sazo",
+      "email": "sazo@gmail.com",
+      "phone": "09123456789",
+      "role": "customer",
+      "passwordHash": "aefd607b063a8fe76d48f6c476d56d92ff6d67b4b04256ecd6b1113cf651b019bfa88f07867cff3102b598a43a2544f13ad331fcd23d98b19e1206f2f13e66be",
+      "passwordSalt": "5e14eb1091847edfc3fa6786fa59954d",
+      "createdAt": "2026-12-21T05:35:29.843Z"
     }
   ],
   "sessions": [
@@ -1144,14 +1154,31 @@
       "createdAt": 1797779713051,
       "remember": false,
       "expiresAt": 1797866113051
+    },
+    {
+      "token": "ac074771b23654ded1e01b09c15f6125834ac1dd0d2117424564c99ed467613e",
+      "userId": "admin-1",
+      "createdAt": 1797831190919,
+      "remember": false,
+      "expiresAt": 1797917590919
     }
   ],
   "authLoginAttempts": {},
   "userWishlists": {
-    "user-1797775096659-9e614206": []
+    "user-1797775096659-9e614206": [],
+    "admin-1": [
+      "xiaomi-robot-vacuum-6",
+      "apple-watch-series-12"
+    ],
+    "user-1797831329843-c09fa9b3": [
+      "samsung-galaxy-buds4-pro",
+      "apple-watch-series-12"
+    ]
   },
   "userCompares": {
-    "user-1797775096659-9e614206": []
+    "user-1797775096659-9e614206": [],
+    "admin-1": [],
+    "user-1797831329843-c09fa9b3": []
   },
   "productReviews": [
     {
@@ -1165,7 +1192,7 @@
       "verified": false,
       "status": "visible",
       "createdAt": "2026-12-20T15:50:03.564Z",
-      "updatedAt": "2026-12-20T15:50:03.564Z"
+      "updatedAt": "2026-12-21T05:33:31.576Z"
     }
   ]
 }

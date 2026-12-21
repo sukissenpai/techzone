@@ -131,15 +131,12 @@ function scheduleUpload(kind) {
 async function synchronize() {
   const token = getAuthToken();
   if (!token) {
-    const previousUser = localStorage.getItem(USER_KEY);
-    if (previousUser) {
-      replaceCart({});
-      clearSavedProducts();
-      for (const kind of ['cart', 'wishlist', 'compare']) setDirty(kind, false);
-      pendingUploads.clear();
-      localStorage.removeItem(USER_KEY);
-      localStorage.removeItem(RETRY_KEY);
-    }
+    replaceCart({});
+    clearSavedProducts();
+    setDirty('cart', false);
+    setDirty('compare', false);
+    pendingUploads.delete('cart');
+    pendingUploads.delete('compare');
     return;
   }
   if (activeSync) return activeSync;
@@ -199,10 +196,10 @@ window.addEventListener('techzone:auth-change', event => {
   if (!getAuthToken() && event.detail?.previousUserId) {
     replaceCart({});
     clearSavedProducts();
-    for (const kind of ['cart', 'wishlist', 'compare']) setDirty(kind, false);
-    pendingUploads.clear();
-    localStorage.removeItem(USER_KEY);
-    localStorage.removeItem(RETRY_KEY);
+    setDirty('cart', false);
+    setDirty('compare', false);
+    pendingUploads.delete('cart');
+    pendingUploads.delete('compare');
     return;
   }
   if (event.detail?.previousUserId
