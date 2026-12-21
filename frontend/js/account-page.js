@@ -9,8 +9,14 @@ let selectedFilter = 'all';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const money = value => `${new Intl.NumberFormat('vi-VN').format(Number(value) || 0)}đ`;
 
-async function api(path) {
-  const response = await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${getAuthToken()}` } });
+async function api(path, options = {}) {
+  const response = await fetch(`${API}${path}`, {
+    ...options,
+    headers: {
+      Authorization: `Bearer ${getAuthToken()}`,
+      ...(options.headers || {})
+    }
+  });
   const result = await response.json();
   if (response.status === 401) { clearAuthToken(); location.replace('auth.html?next=account'); throw new Error('Phiên đăng nhập đã hết hạn.'); }
   if (!response.ok) throw new Error(result.error?.message || 'Không tải được dữ liệu.');
@@ -53,6 +59,87 @@ document.querySelectorAll('[data-order-filter]').forEach(button => button.addEve
   document.querySelectorAll('[data-order-filter]').forEach(filter => filter.classList.toggle('active', filter === button));
   renderOrders();
 }));
+
+const profileForm = document.querySelector('#profileForm');
+const profileName = document.querySelector('#profileName');
+const profileEmail = document.querySelector('#profileEmail');
+const profilePhone = document.querySelector('#profilePhone');
+const profileOtpArea = document.querySelector('#profileOtpArea');
+const profileEditActions = document.querySelector('#profileEditActions');
+const profileFeedback = document.querySelector('#profileFeedback');
+let savedProfile = null;
+
+function setProfileEditing(editing) {
+  [profileName, profileEmail].forEach(input => { input.readOnly = !editing; });
+  profilePhone.readOnly = true;
+  document.querySelector('#editProfileButton').hidden = editing;
+  profileEditActions.hidden = !editing;
+  profileOtpArea.hidden = !editing;
+  profileFeedback.hidden = true;
+  if (editing) {
+    savedProfile = { name: profileName.value, email: profileEmail.value, phone: profilePhone.value };
+  }
+}
+
+document.querySelector('#editProfileButton').addEventListener('click', () => setProfileEditing(true));
+document.querySelector('#cancelProfileEdit').addEventListener('click', () => {
+  if (savedProfile) {
+    profileName.value = savedProfile.name;
+    profileEmail.value = savedProfile.email;
+    profilePhone.value = savedProfile.phone;
+  }
+  setProfileEditing(false);
+});
+
+document.querySelectorAll('[data-otp-kind]').forEach(button => button.addEventListener('click', () => {
+  (async () => {
+    if (button.dataset.otpKind !== 'email') {
+      profileFeedback.textContent = 'OTP điện thoại chưa được hỗ trợ. Hiện bạn có thể đổi tên và email đã xác minh.';
+      profileFeedback.className = 'account-note profile-feedback-error';
+      profileFeedback.hidden = false;
+      return;
+    }
+    if (!profileEmail.reportValidity()) return;
+    button.disabled = true;
+    try {
+      await api('/auth/profile/email-otp', { method: 'POST', body: JSON.stringify({ email: profileEmail.value.trim() }), headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getAuthToken()}` } });
+      profileFeedback.textContent = 'Đã gửi mã OTP tới email mới. Mã có hiệu lực 10 phút.';
+      profileFeedback.className = 'account-note profile-feedback-success';
+    } catch (error) {
+      profileFeedback.textContent = error.message;
+      profileFeedback.className = 'account-note profile-feedback-error';
+    } finally { button.disabled = false; profileFeedback.hidden = false; }
+  })();
+}));
+
+profileForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!profileForm.reportValidity()) return;
+  const payload = { name: profileName.value.trim(), email: profileEmail.value.trim(), phone: savedProfile?.phone || '', emailOtp: document.querySelector('#profileEmailOtp').value.trim() };
+  const submit = profileForm.querySelector('[type="submit"]');
+  submit.disabled = true;
+  try {
+    const user = await api('/auth/profile', { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getAuthToken()}` }, body: JSON.stringify(payload) });
+    document.querySelector('#welcomeTitle').textContent = `Xin chào, ${user.name}`;
+    document.querySelector('#sidebarName').textContent = user.name;
+    document.querySelector('#sidebarEmail').textContent = user.email;
+    document.querySelector('#accountAvatar').textContent = user.name.trim().charAt(0).toUpperCase();
+    document.querySelector('#headerAccountName').textContent = user.name;
+    document.querySelector('#summaryName').textContent = user.name;
+    document.querySelector('#summaryContact').textContent = user.phone || user.email;
+    document.querySelector('#profileEmailOtp').value = '';
+    savedProfile = { name: user.name, email: user.email, phone: user.phone || '' };
+    profileFeedback.textContent = 'Đã lưu thông tin cá nhân.';
+    profileFeedback.className = 'account-note profile-feedback-success';
+    setProfileEditing(false);
+    profileFeedback.hidden = false;
+  } catch (error) {
+    profileFeedback.textContent = error.message;
+    profileFeedback.className = 'account-note profile-feedback-error';
+    profileFeedback.hidden = false;
+  } finally { submit.disabled = false; }
+});
+
 document.querySelector('#logoutButton').addEventListener('click', async () => {
   try { await fetch(`${API}/auth/logout`, { method: 'POST', headers: { Authorization: `Bearer ${getAuthToken()}` } }); } catch {}
   clearAuthToken(); location.replace('auth.html');
@@ -74,7 +161,8 @@ async function initialize() {
     document.querySelector('#orderCount').textContent = `${myOrders.length} đơn hàng`;
     document.querySelector('#profileName').value = user.name || '';
     document.querySelector('#profileEmail').value = user.email || '';
-    document.querySelector('#profilePhone').value = user.phone || 'Chưa cập nhật';
+    document.querySelector('#profilePhone').value = user.phone || '';
+    document.querySelector('#profilePhone').placeholder = user.phone ? '' : 'Chưa cập nhật';
     document.querySelector('#profileId').value = user.id || '—';
     orders = Array.isArray(myOrders) ? myOrders : [];
     renderOrders();

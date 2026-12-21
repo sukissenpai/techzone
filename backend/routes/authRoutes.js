@@ -3,6 +3,7 @@ import { getBearerToken, requireAuth } from '../utils/auth.js';
 import { readDb, updateDb } from '../utils/db.js';
 import { register, login } from '../controllers/authController.js';
 import { googleLogin } from '../controllers/googleAuthController.js';
+import { sendProfileEmailOtp, updateProfile } from '../controllers/profileController.js';
 
 export async function handleAuth(req, res, path) {
   if (path === '/api/auth/google/config' && req.method === 'GET') {
@@ -25,6 +26,8 @@ export async function handleAuth(req, res, path) {
     const { passwordHash, passwordSalt, ...publicUser } = user;
     return sendSuccess(res, 200, publicUser);
   }
+  if (path === '/api/auth/profile/email-otp' && req.method === 'POST') return sendProfileEmailOtp(req, res);
+  if (path === '/api/auth/profile' && req.method === 'PATCH') return updateProfile(req, res);
   if (path === '/api/auth/logout' && req.method === 'POST') {
     await requireAuth(req, readDb);
     const token = getBearerToken(req);
