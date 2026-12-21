@@ -30,7 +30,7 @@ async function ensureWishlistUser() {
 }
 
 function readWishlist() {
-  if (!wishlistUserId) return read(WISHLIST_KEY);
+  if (!wishlistUserId) return [];
   const key = `${WISHLIST_PREFIX}${wishlistUserId}`;
   if (localStorage.getItem(key) === null && localStorage.getItem(WISHLIST_KEY) !== null) {
     write(key, read(WISHLIST_KEY));
@@ -40,7 +40,8 @@ function readWishlist() {
 }
 
 function writeWishlist(ids) {
-  write(wishlistUserId ? `${WISHLIST_PREFIX}${wishlistUserId}` : WISHLIST_KEY, ids);
+  if (!wishlistUserId) return;
+  write(`${WISHLIST_PREFIX}${wishlistUserId}`, ids);
 }
 
 export function setWishlistUserId(userId) {
@@ -69,7 +70,7 @@ export function replaceCompareIds(ids, { notify = false } = {}) {
 
 export function clearSavedProducts() {
   for (const key of Object.keys(localStorage)) {
-    if (key === WISHLIST_KEY || key.startsWith(WISHLIST_PREFIX) || key === COMPARE_KEY) localStorage.removeItem(key);
+    if (key === WISHLIST_KEY || key === COMPARE_KEY) localStorage.removeItem(key);
   }
   wishlistUserId = '';
   syncButtons();
@@ -130,16 +131,21 @@ document.addEventListener('click', async event => {
   event.preventDefault();
   event.stopPropagation();
   if (favorite) {
-    if (getAuthToken()) {
-      try {
-        if (!await ensureWishlistUser()) {
-          toast('Không thể xác định tài khoản để lưu yêu thích. Vui lòng đăng nhập lại.');
-          return;
-        }
-      } catch (error) {
-        toast(`Không thể xác minh tài khoản: ${error.message}`);
+    if (!getAuthToken()) {
+      toast('Vui lòng đăng nhập để thêm sản phẩm vào yêu thích.');
+      location.href = 'auth.html?next=favorites';
+      return;
+    }
+    try {
+      if (!await ensureWishlistUser()) {
+        toast('Không thể xác định tài khoản để lưu yêu thích. Vui lòng đăng nhập lại.');
+        location.href = 'auth.html?next=favorites';
         return;
       }
+    } catch (error) {
+      toast(`Không thể xác minh tài khoản: ${error.message}`);
+      location.href = 'auth.html?next=favorites';
+      return;
     }
     const id = favorite.dataset.wishlist, ids = readWishlist(), exists = ids.includes(id);
     writeWishlist(exists ? ids.filter(item => item !== id) : [...ids, id]);
@@ -166,7 +172,10 @@ if (savedRoot) {
     const compared = savedProducts(read(COMPARE_KEY));
     const tabs = `<div class="saved-tabs" role="tablist"><button type="button" data-saved-tab="favorites" class="${activeTab==='favorites'?'active':''}">Yêu thích <span>${favorites.length}</span></button><button type="button" data-saved-tab="compare" class="${activeTab==='compare'?'active':''}">So sánh <span>${compared.length}</span></button></div>`;
     if (activeTab === 'favorites') {
-      savedRoot.innerHTML = `${tabs}<div class="saved-toolbar"><b>${favorites.length} sản phẩm yêu thích</b><a href="products.html?category=Tất%20cả">Khám phá sản phẩm →</a></div>${favorites.length ? `<div class="product-grid saved-grid">${favorites.map(productCard).join('')}</div>` : '<div class="saved-empty"><span>♡</span><h2>Danh sách yêu thích đang trống</h2><p>Nhấn biểu tượng trái tim trên sản phẩm để lưu sản phẩm bạn quan tâm.</p><a class="primary-button" href="products.html?category=Tất%20cả">Xem sản phẩm</a></div>'}`;
+      const emptyFavorites = getAuthToken()
+        ? '<div class="saved-empty"><span>♡</span><h2>Danh sách yêu thích đang trống</h2><p>Nhấn biểu tượng trái tim trên sản phẩm để lưu sản phẩm bạn quan tâm.</p><a class="primary-button" href="products.html?category=Tất%20cả">Xem sản phẩm</a></div>'
+        : '<div class="saved-empty"><span>♡</span><h2>Đăng nhập để xem danh sách yêu thích</h2><p>Chỉ tài khoản đã đăng nhập mới có thể lưu và yêu thích sản phẩm.</p><a class="primary-button" href="auth.html?next=favorites">Đăng nhập</a></div>';
+      savedRoot.innerHTML = `${tabs}<div class="saved-toolbar"><b>${favorites.length} sản phẩm yêu thích</b><a href="products.html?category=Tất%20cả">Khám phá sản phẩm →</a></div>${favorites.length ? `<div class="product-grid saved-grid">${favorites.map(productCard).join('')}</div>` : emptyFavorites}`;
     } else if (compared.length < 2) {
       savedRoot.innerHTML = `${tabs}<div class="saved-empty"><span>⇄</span><h2>Chọn ít nhất 2 sản phẩm để so sánh</h2><p>Thêm sản phẩm vào danh sách so sánh từ thẻ sản phẩm. Có thể chọn tối đa 4 sản phẩm.</p><a class="primary-button" href="products.html?category=Tất%20cả">Chọn sản phẩm</a></div>`;
     } else {
