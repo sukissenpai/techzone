@@ -13,6 +13,8 @@ npm start
 
 Mở `http://127.0.0.1:3000`. Cửa hàng và admin được phục vụ cùng origin với API, nên frontend dùng chung backend dù người dùng truy cập từ máy khác.
 
+Sao chép `backend/.env.example` thành `backend/.env` nếu cần cấu hình local. Đặt `DATABASE_URL` cho Neon và `AI_API_KEY` (hoặc `GEMINI_API_KEY`) cho Gemini ở backend; không commit `.env` và không gửi các khóa này qua chat. `AI_MODEL` mặc định là `gemini-3.5-flash-lite`, model Flash-Lite có độ trễ thấp.
+
 Tạo lại dữ liệu mẫu local:
 
 ```bash
@@ -41,7 +43,7 @@ Khi chạy các lệnh từ thư mục `backend`, `.env.local` ở thư mục g�
 
 Lệnh nhập mặc định không ghi đè database đã có dữ liệu. Chỉ dùng `npm run db:import -- --replace` khi đã sao lưu và thực sự muốn thay toàn bộ dữ liệu trên PostgreSQL. `npm run seed` chỉ khởi tạo PostgreSQL khi database còn trống; nếu đã khởi tạo, lệnh sẽ từ chối ghi đè.
 
-Backend dùng bảng PostgreSQL `techzone_app_state` để giữ cấu trúc dữ liệu hiện có trong một JSONB document. Mọi thay đổi được thực hiện trong transaction có khóa hàng, tránh hai admin hoặc đơn hàng ghi đè tồn kho của nhau. Nếu hai admin cùng sửa một sản phẩm, admin lưu sau sẽ nhận lỗi xung đột và cần tải lại dữ liệu. Trang quản trị tự làm mới dữ liệu sản phẩm và đơn hàng mỗi 15 giây.
+Backend dùng bảng PostgreSQL `techzone_app_state` để giữ dữ liệu trong một JSONB document. Giỏ hàng, yêu thích, so sánh, đánh giá và yêu cầu hỗ trợ được lưu trong cùng document, nhờ đó dùng chung transaction/khóa hàng hiện có mà không cần tạo bảng rời. Mọi thay đổi được thực hiện trong transaction có khóa hàng, tránh hai admin hoặc đơn hàng ghi đè tồn kho của nhau. Nếu hai admin cùng sửa một sản phẩm, admin lưu sau sẽ nhận lỗi xung đột và cần tải lại dữ liệu. Trang quản trị tự làm mới dữ liệu sản phẩm và đơn hàng mỗi 15 giây.
 
 ## Triển khai lên Render với Neon
 
@@ -49,7 +51,7 @@ Repository có sẵn `render.yaml` để triển khai thành một Node Web Serv
 
 1. Tạo PostgreSQL database trên Neon và chuẩn bị dữ liệu ban đầu bằng một trong hai cách: nhập dữ liệu hiện có (`npm run db:import`) hoặc tạo dữ liệu mẫu (`npm run seed`). Chạy lệnh một lần từ `backend` trước khi mở website cho người dùng.
 2. Tạo Blueprint trên Render từ repository. Khi được hỏi `DATABASE_URL`, nhập connection string Neon dạng pooled (hostname thường có `-pooler`) để backend dùng cho traffic của ứng dụng.
-3. Giữ `NODE_ENV=production` như khai báo trong Blueprint. Kiểm tra dịch vụ tại `/api/health` sau deploy.
+3. Giữ `NODE_ENV=production` như khai báo trong Blueprint; nhập `AI_API_KEY` khi bật Blueprint trên Render. Kiểm tra `/api/health`; trường `storage` cần hiển thị `postgresql`.
 
 Không commit connection string vào repository hoặc frontend. Nếu nhập/migrate dữ liệu bằng công cụ cần kết nối trực tiếp, dùng connection string direct của Neon cho thao tác đó; không thay connection string pooled của ứng dụng trên Render. Mỗi môi trường Render phải trỏ tới đúng database/branch cần dùng. Khi các máy truy cập cùng website, chúng dùng chung API và database đó; token đăng nhập vẫn nằm riêng trong trình duyệt của từng máy.
 
@@ -78,10 +80,20 @@ Thành viên cần đăng nhập lại để vào trang quản trị. Không có
 - `POST /api/payments/:id/confirm` and `POST /api/payments/:id/refund`: admin only
 - `PATCH /api/admin/orders/:id`: chuyển trạng thái theo luồng `Chờ xác nhận` → `Đang xử lý` → `Đang giao` → `Đã hoàn tất`; đơn `Chờ xác nhận` hoặc `Đang xử lý` có thể chuyển sang `Đã hủy`. Hủy đơn hoàn tồn kho đúng một lần; đơn đã giao/hoàn tất hoặc thiếu chi tiết sản phẩm không thể hủy.
 - `GET/PATCH /api/admin/*`: yêu cầu token qua header `Authorization: Bearer <token>`
+- `GET/PUT /api/me/cart`, `/api/me/wishlist`, `/api/me/compare`: yêu cầu đăng nhập; giỏ cộng số lượng khi gộp, mỗi sản phẩm tối đa 99, so sánh tối đa 4.
+- `GET /api/products/:id/reviews?page=1`: công khai; trả điểm trung bình, số sao và danh sách phân trang.
+- `POST /api/products/:id/reviews`, `GET/PUT/DELETE /api/products/:id/reviews/mine`: tạo, đọc, sửa hoặc xóa đánh giá của tài khoản. Người đăng nhập được đánh giá; server tự xác định nhãn “Đã mua hàng”.
+- `GET /api/admin/reviews`, `PATCH /api/admin/reviews/:id`: admin xem và ẩn/hiện đánh giá.
+- `POST /api/chat`: nhận tối đa 8 tin nhắn gần nhất, trả câu trả lời Gemini theo SSE để hiển thị từng phần; ngữ cảnh chỉ gồm tối đa 6 sản phẩm khớp câu hỏi, rate-limit 20 tin/phút mỗi địa chỉ kết nối; không lưu lịch sử chat trên server.
+- `POST /api/support`: lưu yêu cầu liên hệ; `GET /api/admin/support-requests` chỉ admin truy cập.
 
 Đặt hàng yêu cầu tài khoản đã đăng nhập. COD hoạt động mặc định; VNPay sandbox và chuyển khoản VietQR chỉ được bật khi thông tin tương ứng đã cấu hình trong environment. Callback VNPay xác minh chữ ký trước khi cập nhật trạng thái thanh toán.
 
 Response thành công: `{ "success": true, "data": ... }`.
 Response lỗi: `{ "success": false, "error": { "code": "...", "message": "..." } }`.
 
-Chạy kiểm thử API sản phẩm, xác thực, thanh toán và đồng bộ tồn kho bằng `npm test`.
+`/api/health` trả thêm `storage: "postgresql"` hoặc `"json"` để xác nhận backend đang dùng Neon hay lưu local. Dữ liệu giỏ/yêu thích/so sánh trên tài khoản được kéo về khi đăng nhập và thử đồng bộ lại khi mạng phục hồi. Khi khách đặt COD hoặc thanh toán được xác nhận, số lượng đã mua được trừ khỏi giỏ phía server.
+
+Gemini dùng `AI_API_KEY` (hoặc `GEMINI_API_KEY`) và `AI_MODEL`. Với Gemini 3.x, backend đặt `thinkingLevel: MINIMAL` và không gửi tham số lấy mẫu đã lỗi thời. Nếu chưa đặt key, API trả lỗi cấu hình rõ ràng để widget hướng khách sang gửi câu hỏi cho nhân viên. Chat history chỉ được lưu trong `sessionStorage` của tab.
+
+Chạy kiểm thử API sản phẩm, xác thực, thanh toán, đồng bộ dữ liệu, đánh giá, chat và liên hệ bằng `npm test`.

@@ -1,5 +1,6 @@
 import { catalogError, categories, money, productCard, products } from './catalog.js';
 import { getCart, setCartQuantity, toast } from './cart.js';
+import { getAuthToken } from './auth-session.js';
 
 const root = document.querySelector('#productDetailRoot');
 const params = new URLSearchParams(location.search);
@@ -28,7 +29,224 @@ function specificationPanel(item){
 }
 
 function reviewPanel(){
-  return `<div class="detail-tab-panel customer-reviews-panel" role="tabpanel" data-detail-panel="reviews" hidden><div class="review-summary"><div><span class="section-kicker">ĐÁNH GIÁ NGƯỜI DÙNG</span><h2>Đánh giá sản phẩm</h2><p>Chỉ khách đã mua sản phẩm mới đủ điều kiện gửi đánh giá.</p></div><div class="review-score"><strong>—</strong><span>☆☆☆☆☆</span><small>Chưa có đánh giá xác thực</small></div></div><div class="review-eligibility"><span class="review-lock-icon">♙</span><div><b>Đánh giá dành cho khách hàng đã mua</b><p>Bạn cần đăng nhập bằng tài khoản đã đặt và nhận sản phẩm này. Hệ thống hiện chưa kết nối xác minh đơn hàng, vì vậy chức năng gửi đánh giá đang khóa.</p><a href="auth.html">Đăng nhập tài khoản <span>→</span></a></div></div></div>`;
+  return `<div class="detail-tab-panel customer-reviews-panel" role="tabpanel" data-detail-panel="reviews" hidden>
+    <div class="review-summary"><div><span class="section-kicker">ĐÁNH GIÁ NGƯỜI DÙNG</span><h2>Đánh giá sản phẩm</h2><p>Khách hàng đã đăng nhập có thể chia sẻ trải nghiệm. Đơn đã hoàn tất sẽ có nhãn “Đã mua hàng”.</p></div><div class="review-score"><strong data-review-average>0.0</strong><span data-review-stars>☆☆☆☆☆</span><small data-review-count>Chưa có đánh giá</small></div></div>
+    <div class="review-breakdown" data-review-breakdown></div>
+    <div class="review-form-root" data-review-form-root></div>
+    <div class="review-list" data-review-list aria-live="polite"></div>
+    <button class="review-more" type="button" data-review-more hidden>Xem thêm đánh giá</button>
+  </div>`;
+}
+
+function addTextElement(parent, tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  element.textContent = text;
+  parent.append(element);
+  return element;
+}
+
+async function requestReviews(path, options = {}) {
+  const response = await fetch(path, { ...options, signal: AbortSignal.timeout(8000) });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error?.message || 'Không thể tải đánh giá.');
+  return result.data;
+}
+
+function renderReviewSummary(summary) {
+  const panel = root.querySelector('[data-detail-panel="reviews"]');
+  panel.querySelector('[data-review-average]').textContent = Number(summary.averageRating || 0).toFixed(1);
+  const rounded = Math.round(Number(summary.averageRating || 0));
+  panel.querySelector('[data-review-stars]').textContent = `${'★'.repeat(rounded)}${'☆'.repeat(5 - rounded)}`;
+  panel.querySelector('[data-review-count]').textContent = `${summary.total || 0} đánh giá`;
+  const breakdown = panel.querySelector('[data-review-breakdown]');
+  breakdown.replaceChildren();
+  for (let rating = 5; rating >= 1; rating -= 1) {
+    const row = document.createElement('div');
+    row.className = 'review-breakdown-row';
+    addTextElement(row, 'span', '', `${rating} sao`);
+    const track = document.createElement('span');
+    track.className = 'review-breakdown-track';
+    const fill = document.createElement('span');
+    fill.style.width = `${summary.total ? Math.min(100, (summary.counts?.[rating] || 0) / summary.total * 100) : 0}%`;
+    track.append(fill);
+    row.append(track);
+    addTextElement(row, 'span', '', String(summary.counts?.[rating] || 0));
+    breakdown.append(row);
+  }
+}
+
+function createReviewElement(review) {
+  const article = document.createElement('article');
+  article.className = 'product-review';
+  const header = document.createElement('div');
+  header.className = 'product-review-header';
+  const author = document.createElement('b');
+  author.textContent = review.authorName || 'Khách hàng';
+  header.append(author);
+  if (review.verified) addTextElement(header, 'span', 'verified-review', '✓ Đã mua hàng');
+  addTextElement(header, 'span', 'product-review-date', new Date(review.createdAt).toLocaleDateString('vi-VN'));
+  article.append(header);
+  addTextElement(article, 'div', 'product-review-stars', `${'★'.repeat(review.rating)}${'☆'.repeat(5 - review.rating)}`);
+  if (review.title) addTextElement(article, 'h3', 'product-review-title', review.title);
+  addTextElement(article, 'p', 'product-review-content', review.content);
+  return article;
+}
+
+function renderReviewList(items, append = false) {
+  const list = root.querySelector('[data-review-list]');
+  if (!append) list.replaceChildren();
+  if (!append && !items.length) {
+    addTextElement(list, 'p', 'review-empty', 'Chưa có đánh giá. Hãy là người đầu tiên chia sẻ trải nghiệm.');
+    return;
+  }
+  for (const review of items) list.append(createReviewElement(review));
+}
+
+function renderReviewForm(userReview) {
+  const formRoot = root.querySelector('[data-review-form-root]');
+  formRoot.replaceChildren();
+  if (!getAuthToken()) {
+    const prompt = document.createElement('div');
+    prompt.className = 'review-login-prompt';
+    addTextElement(prompt, 'p', '', 'Đăng nhập để gửi đánh giá hoặc chia sẻ trải nghiệm của bạn.');
+    const link = document.createElement('a');
+    link.className = 'primary-button';
+    link.href = `auth.html?next=product-review&productId=${encodeURIComponent(product.id)}`;
+    link.textContent = 'Đăng nhập để viết đánh giá →';
+    prompt.append(link);
+    formRoot.append(prompt);
+    return;
+  }
+
+  const form = document.createElement('form');
+  form.className = 'product-review-form';
+  form.dataset.reviewForm = 'true';
+  addTextElement(form, 'h3', '', userReview ? 'Sửa đánh giá của bạn' : 'Viết đánh giá');
+  const ratingLabel = document.createElement('label');
+  ratingLabel.className = 'review-field-label';
+  ratingLabel.textContent = 'Đánh giá của bạn';
+  const rating = document.createElement('select');
+  rating.name = 'rating';
+  rating.required = true;
+  for (let value = 5; value >= 1; value -= 1) {
+    const option = document.createElement('option');
+    option.value = String(value);
+    option.textContent = `${value} sao`;
+    rating.append(option);
+  }
+  ratingLabel.append(rating);
+  form.append(ratingLabel);
+  const titleLabel = document.createElement('label');
+  titleLabel.className = 'review-field-label';
+  titleLabel.textContent = 'Tiêu đề (không bắt buộc)';
+  const title = document.createElement('input');
+  title.name = 'title';
+  title.maxLength = 120;
+  title.value = userReview?.title || '';
+  titleLabel.append(title);
+  form.append(titleLabel);
+  const contentLabel = document.createElement('label');
+  contentLabel.className = 'review-field-label';
+  contentLabel.textContent = 'Nội dung đánh giá';
+  const content = document.createElement('textarea');
+  content.name = 'content';
+  content.required = true;
+  content.minLength = 10;
+  content.maxLength = 1000;
+  content.value = userReview?.content || '';
+  content.placeholder = 'Chia sẻ trải nghiệm của bạn (10–1000 ký tự)';
+  contentLabel.append(content);
+  form.append(contentLabel);
+  const actions = document.createElement('div');
+  actions.className = 'review-form-actions';
+  const submit = document.createElement('button');
+  submit.className = 'primary-button';
+  submit.type = 'submit';
+  submit.textContent = userReview ? 'Cập nhật đánh giá' : 'Gửi đánh giá';
+  actions.append(submit);
+  if (userReview) {
+    const remove = document.createElement('button');
+    remove.className = 'review-delete';
+    remove.type = 'button';
+    remove.textContent = 'Xóa đánh giá';
+    remove.addEventListener('click', async () => {
+      if (!confirm('Bạn có chắc muốn xóa đánh giá này?')) return;
+      try {
+        const summary = await requestReviews(`/api/products/${encodeURIComponent(product.id)}/reviews/mine`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${getAuthToken()}` }
+        });
+        renderReviewSummary(summary);
+        await loadReviews();
+        toast('Đã xóa đánh giá.');
+      } catch (error) {
+        toast(error.message);
+      }
+    });
+    actions.append(remove);
+  }
+  form.append(actions);
+  const status = addTextElement(form, 'p', 'review-form-status', '');
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+    submit.disabled = true;
+    status.textContent = 'Đang gửi đánh giá…';
+    const data = new FormData(form);
+    const endpoint = userReview
+      ? `/api/products/${encodeURIComponent(product.id)}/reviews/mine`
+      : `/api/products/${encodeURIComponent(product.id)}/reviews`;
+    try {
+      const result = await requestReviews(endpoint, {
+        method: userReview ? 'PUT' : 'POST',
+        headers: { Authorization: `Bearer ${getAuthToken()}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          rating: Number(data.get('rating')),
+          title: String(data.get('title') || ''),
+          content: String(data.get('content') || '')
+        })
+      });
+      renderReviewSummary(result.summary);
+      await loadReviews();
+      toast(userReview ? 'Đã cập nhật đánh giá.' : 'Cảm ơn bạn đã gửi đánh giá.');
+    } catch (error) {
+      status.textContent = error.message;
+      submit.disabled = false;
+    }
+  });
+  formRoot.append(form);
+  if (userReview) rating.value = String(userReview.rating);
+}
+
+async function loadReviews(page = 1, append = false) {
+  const list = root.querySelector('[data-review-list]');
+  if (!list) return;
+  try {
+    const summary = await requestReviews(`/api/products/${encodeURIComponent(product.id)}/reviews?page=${page}`);
+    renderReviewSummary(summary);
+    renderReviewList(summary.items || [], append);
+    const more = root.querySelector('[data-review-more]');
+    more.hidden = page >= summary.pagination.totalPages;
+    more.onclick = () => loadReviews(page + 1, true);
+
+    if (getAuthToken()) {
+      try {
+        const mine = await requestReviews(`/api/products/${encodeURIComponent(product.id)}/reviews/mine`, {
+          headers: { Authorization: `Bearer ${getAuthToken()}` }
+        });
+        renderReviewForm(mine);
+      } catch (error) {
+        renderReviewForm(null);
+        toast(`Không thể tải đánh giá của bạn: ${error.message}`);
+      }
+    } else {
+      renderReviewForm(null);
+    }
+  } catch (error) {
+    list.replaceChildren();
+    addTextElement(list, 'p', 'review-empty', `Không thể tải đánh giá: ${error.message}`);
+  }
 }
 
 function render(){
@@ -88,6 +306,7 @@ function render(){
     const added=addToCart(product.name,quantity,action==='buy'?'checkout':'cart');
     if(added&&action==='buy')location.href='checkout.html';
   });
+  loadReviews();
 }
 
 render();

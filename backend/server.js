@@ -8,7 +8,11 @@ import { handleAuth } from './routes/authRoutes.js';
 import { handleOrders } from './routes/orderRoutes.js';
 import { handleAdmin } from './routes/adminRoutes.js';
 import { handleReviews } from './routes/reviewRoutes.js';
-import { initializeDatabase } from './utils/db.js';
+import { handleUserData } from './routes/userDataRoutes.js';
+import { handleProductReviews } from './routes/productReviewRoutes.js';
+import { handleChat } from './routes/chatRoutes.js';
+import { handleSupport } from './routes/supportRoutes.js';
+import { initializeDatabase, usesPostgres } from './utils/db.js';
 import { loadEnv } from './utils/env.js';
 import { expirePendingPayments, handlePayments } from './controllers/paymentController.js';
 
@@ -70,7 +74,7 @@ const server = createServer(async (req, res) => {
   const origin = req.headers.origin;
   if (origin && (localOrigin.test(origin) || allowedOrigins.has(origin))) res.setHeader('Access-Control-Allow-Origin', origin);
   res.setHeader('Vary', 'Origin');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') {
     res.writeHead(204);
@@ -84,12 +88,16 @@ const server = createServer(async (req, res) => {
 
   try {
     if (path === '/api/health' && req.method === 'GET') {
-      sendSuccess(res, 200, { ok: true, service: 'TechZone API' });
+      sendSuccess(res, 200, { ok: true, service: 'TechZone API', storage: usesPostgres() ? 'postgresql' : 'json' });
       return;
     }
     if (await handlePayments(req, res, path) !== false) return;
     if (await handleAuth(req, res, path) !== false) return;
+    if (await handleUserData(req, res, path) !== false) return;
     if (await handleProducts(req, res, path) !== false) return;
+    if (await handleProductReviews(req, res, path) !== false) return;
+    if (await handleChat(req, res, path) !== false) return;
+    if (await handleSupport(req, res, path) !== false) return;
     if (await handleOrders(req, res, path) !== false) return;
     if (await handleReviews(req, res, path) !== false) return;
     if (await handleAdmin(req, res, path) !== false) return;

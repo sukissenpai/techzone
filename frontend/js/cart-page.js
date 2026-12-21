@@ -1,5 +1,4 @@
 import { getCartItems, removeFromCart, setCartQuantity, toast, updateCartBadge } from './cart.js';
-import { getCurrentUser } from './auth-session.js';
 
 const list = document.querySelector('#cartItems');
 const money = value => new Intl.NumberFormat('vi-VN').format(value) + 'đ';
@@ -34,24 +33,14 @@ list.addEventListener('click', event => {
   renderCart();
 });
 
-async function initialize() {
-  try {
-    const user = await getCurrentUser();
-    if (!user) {
-      location.replace('auth.html?next=cart');
-      return;
+function initialize() {
+  document.querySelector('#checkoutButton').addEventListener('click', event => {
+    if (!getCartItems().length) {
+      event.preventDefault();
+      toast('Giỏ hàng đang trống.');
     }
-    document.querySelector('#checkoutButton').addEventListener('click', event => {
-      if (!getCartItems().length) {
-        event.preventDefault();
-        toast('Giỏ hàng đang trống.');
-      }
-    });
-    renderCart();
-  } catch (error) {
-    toast(`Không thể xác minh tài khoản: ${error.message}`);
-    list.innerHTML = '<div class="cart-empty"><h2>Không thể tải giỏ hàng</h2><p>Vui lòng thử lại sau.</p></div>';
-  }
+  });
+  renderCart();
 }
 
 initialize();

@@ -51,7 +51,8 @@ function redirectAfterLogin(user) {
     cart: 'cart.html',
     checkout: 'checkout.html',
     'order-tracking': 'account.html',
-    favorites: 'saved-products.html?tab=favorites'
+    favorites: 'saved-products.html?tab=favorites',
+    'product-review': `product-detail.html?id=${encodeURIComponent(query.get('productId') || '')}#productReviews`
   };
   if (destinations[nextPage]) {
     location.href = destinations[nextPage];

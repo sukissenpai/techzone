@@ -2,6 +2,7 @@ import { readDb, updateDb } from '../utils/db.js';
 import { requireAdmin } from '../utils/auth.js';
 import { HttpError, readJson, sendSuccess } from '../utils/http.js';
 import { refreshCustomerPurchaseStats } from '../utils/customerStats.js';
+import { removePurchasedCartItems } from '../utils/userCart.js';
 import {
   createVnpayUrl,
   createBankQrUrl,
@@ -83,6 +84,7 @@ function markPaymentPaid(db, order, details) {
   order.paymentStatus = 'paid';
   order.paidAt = new Date().toISOString();
   order.paymentTransactionId = details.transactionId || '';
+  removePurchasedCartItems(db, order.customerUserId, order.orderItems);
   db.payments ||= [];
   db.payments.push({
     orderId: order.id,
