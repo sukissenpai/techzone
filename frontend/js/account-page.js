@@ -68,14 +68,22 @@ const profileOtpArea = document.querySelector('#profileOtpArea');
 const profileEditActions = document.querySelector('#profileEditActions');
 const profileFeedback = document.querySelector('#profileFeedback');
 let savedProfile = null;
+let googleAccount = false;
 
 function setProfileEditing(editing) {
-  [profileName, profileEmail].forEach(input => { input.readOnly = !editing; });
-  profilePhone.readOnly = true;
+  profileName.readOnly = !editing;
+  profileEmail.readOnly = googleAccount || !editing;
+  profilePhone.readOnly = !editing;
   document.querySelector('#editProfileButton').hidden = editing;
   profileEditActions.hidden = !editing;
   profileOtpArea.hidden = !editing;
+  document.querySelector('#profileEmailOtpRow').hidden = googleAccount;
+  document.querySelector('#profileEditNote').textContent = googleAccount
+    ? 'Email được quản lý bởi Google và không thể đổi tại TechZone.'
+    : 'Đổi email và số điện thoại yêu cầu xác minh OTP.';
   profileFeedback.hidden = true;
+  document.querySelector('#profileEmailOtp').value = '';
+  document.querySelector('#profilePhoneOtp').value = '';
   if (editing) {
     savedProfile = { name: profileName.value, email: profileEmail.value, phone: profilePhone.value };
   }
@@ -93,17 +101,15 @@ document.querySelector('#cancelProfileEdit').addEventListener('click', () => {
 
 document.querySelectorAll('[data-otp-kind]').forEach(button => button.addEventListener('click', () => {
   (async () => {
-    if (button.dataset.otpKind !== 'email') {
-      profileFeedback.textContent = 'OTP điện thoại chưa được hỗ trợ. Hiện bạn có thể đổi tên và email đã xác minh.';
-      profileFeedback.className = 'account-note profile-feedback-error';
-      profileFeedback.hidden = false;
-      return;
-    }
-    if (!profileEmail.reportValidity()) return;
+    const isEmail = button.dataset.otpKind === 'email';
+    const input = isEmail ? profileEmail : profilePhone;
+    if (!input.reportValidity()) return;
     button.disabled = true;
     try {
-      await api('/auth/profile/email-otp', { method: 'POST', body: JSON.stringify({ email: profileEmail.value.trim() }), headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getAuthToken()}` } });
-      profileFeedback.textContent = 'Đã gửi mã OTP tới email mới. Mã có hiệu lực 10 phút.';
+      const path = isEmail ? '/auth/profile/email-otp' : '/auth/profile/phone-otp';
+      const key = isEmail ? 'email' : 'phone';
+      await api(path, { method: 'POST', body: JSON.stringify({ [key]: input.value.trim() }), headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getAuthToken()}` } });
+      profileFeedback.textContent = `Đã gửi mã OTP tới ${isEmail ? 'email' : 'số điện thoại'} mới. Mã có hiệu lực 10 phút.`;
       profileFeedback.className = 'account-note profile-feedback-success';
     } catch (error) {
       profileFeedback.textContent = error.message;
@@ -115,7 +121,7 @@ document.querySelectorAll('[data-otp-kind]').forEach(button => button.addEventLi
 profileForm.addEventListener('submit', async event => {
   event.preventDefault();
   if (!profileForm.reportValidity()) return;
-  const payload = { name: profileName.value.trim(), email: profileEmail.value.trim(), phone: savedProfile?.phone || '', emailOtp: document.querySelector('#profileEmailOtp').value.trim() };
+  const payload = { name: profileName.value.trim(), email: profileEmail.value.trim(), phone: profilePhone.value.trim(), emailOtp: document.querySelector('#profileEmailOtp').value.trim(), phoneOtp: document.querySelector('#profilePhoneOtp').value.trim() };
   const submit = profileForm.querySelector('[type="submit"]');
   submit.disabled = true;
   try {
@@ -128,6 +134,7 @@ profileForm.addEventListener('submit', async event => {
     document.querySelector('#summaryName').textContent = user.name;
     document.querySelector('#summaryContact').textContent = user.phone || user.email;
     document.querySelector('#profileEmailOtp').value = '';
+    document.querySelector('#profilePhoneOtp').value = '';
     savedProfile = { name: user.name, email: user.email, phone: user.phone || '' };
     profileFeedback.textContent = 'Đã lưu thông tin cá nhân.';
     profileFeedback.className = 'account-note profile-feedback-success';
@@ -150,6 +157,7 @@ async function initialize() {
   if (!getAuthToken()) { location.replace('auth.html?next=account'); return; }
   try {
     const [user, myOrders] = await Promise.all([api('/auth/me'), api('/orders/mine')]);
+    googleAccount = Boolean(user.googleId || user.provider === 'google');
     const name = user.name || 'Thành viên TechZone';
     document.querySelector('#welcomeTitle').textContent = `Xin chào, ${name}`;
     document.querySelector('#sidebarName').textContent = name;

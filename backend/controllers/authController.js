@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { hashPassword, verifyPassword } from '../utils/auth.js';
 import { HttpError, sendSuccess } from '../utils/http.js';
 import { updateDb } from '../utils/db.js';
+import { normalizeEmail, normalizePhone } from '../utils/contact.js';
 
 const PASSWORD_MIN_LENGTH = 12;
 const PASSWORD_MAX_LENGTH = 128;
@@ -10,11 +11,6 @@ const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_LOCKOUT_MS = 15 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const REMEMBERED_SESSION_DAYS = 30;
-
-function normalizePhone(phone) {
-  const digits = phone.replace(/\D/g, '');
-  return digits.startsWith('84') ? `0${digits.slice(2)}` : digits;
-}
 
 function getLoginAttemptKeys(identity, user) {
   const identities = [identity.toLowerCase()];
@@ -85,7 +81,7 @@ export async function register(req, res) {
     throw new HttpError(400, 'VALIDATION_ERROR', 'Thông tin đăng ký không hợp lệ.');
   }
   const name = String(input.name || '').trim();
-  const email = String(input.email || '').trim().toLowerCase();
+  const email = normalizeEmail(input.email);
   const phone = String(input.phone || '').trim();
   const password = String(input.password || '');
   if (name.length < 2) throw new HttpError(400, 'VALIDATION_ERROR', 'Họ và tên phải có ít nhất 2 ký tự.');
@@ -105,12 +101,8 @@ export async function register(req, res) {
   let token;
   await updateDb(db => {
     db.users ||= [];
-    if (db.users.some(existing =>
-      String(existing.email || '').toLowerCase() === email ||
-      (existing.phone && normalizePhone(existing.phone) === normalizePhone(phone))
-    )) {
-      throw new HttpError(409, 'ACCOUNT_EXISTS', 'Email hoặc số điện thoại đã được sử dụng.');
-    }
+    if (db.users.some(existing => normalizeEmail(existing.email) === email)) throw new HttpError(409, 'EMAIL_IN_USE', 'Email này đã được tài khoản khác sử dụng.');
+    if (db.users.some(existing => normalizePhone(existing.phone) && normalizePhone(existing.phone) === normalizePhone(phone))) throw new HttpError(409, 'PHONE_IN_USE', 'Số điện thoại này đã được tài khoản khác sử dụng.');
     db.users.push(user);
     token = createSession(db, user);
   });
@@ -126,10 +118,10 @@ export async function login(req, res, db) {
   if (!identity || identity.length > 254) {
     throw new HttpError(400, 'VALIDATION_ERROR', 'Thông tin đăng nhập không hợp lệ.');
   }
-  const email = identity.toLowerCase();
+  const email = normalizeEmail(identity);
   const phone = normalizePhone(identity);
   const password = String(req.body.password || '');
-  const user = (db.users || []).find(item => String(item.email || '').toLowerCase() === email || (phone && normalizePhone(item.phone || '') === phone));
+  const user = (db.users || []).find(item => normalizeEmail(item.email) === email || (phone && normalizePhone(item.phone || '') === phone));
   const attemptKeys = getLoginAttemptKeys(identity, user);
   if (isLoginLocked(db, attemptKeys)) throw loginRateLimitError();
   const passwordMatches = Boolean(user?.passwordHash && user?.passwordSalt)
