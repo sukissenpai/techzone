@@ -4,6 +4,7 @@ import { readDb, updateDb } from '../utils/db.js';
 import { register, login } from '../controllers/authController.js';
 import { googleLogin } from '../controllers/googleAuthController.js';
 import { sendProfileEmailOtp, sendProfilePhoneOtp, updateProfile } from '../controllers/profileController.js';
+import { requestPasswordReset, resetPassword } from '../controllers/passwordResetController.js';
 
 export async function handleAuth(req, res, path) {
   if (path === '/api/auth/google/config' && req.method === 'GET') {
@@ -21,6 +22,8 @@ export async function handleAuth(req, res, path) {
     req.body = await readJson(req);
     return login(req, res, await readDb());
   }
+  if (path === '/api/auth/password-reset/request' && req.method === 'POST') return requestPasswordReset(req, res);
+  if (path === '/api/auth/password-reset' && req.method === 'POST') return resetPassword(req, res);
   if (path === '/api/auth/me' && req.method === 'GET') {
     const { user } = await requireAuth(req, readDb);
     const { passwordHash, passwordSalt, ...publicUser } = user;

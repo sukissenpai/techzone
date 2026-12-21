@@ -1,10 +1,14 @@
 import { clearAuthToken, getAuthToken, isGuestPreview, storeAuthToken, storeAuthUser } from './auth-session.js';
 import { addToCart, consumePendingCartAdd, toast } from './cart.js';
 
-const API_BASE = '/api';
+// VS Code Live Server hosts static files on 5500, while TechZone's API runs on 3000.
+const API_BASE = location.port === '5500'
+  ? `${location.protocol}//${location.hostname}:3000/api`
+  : '/api';
 const tabs = document.querySelectorAll('[data-auth-tab]');
 const loginForm = document.querySelector('#loginForm');
 const registerForm = document.querySelector('#registerForm');
+const passwordResetForm = document.querySelector('#passwordResetForm');
 const accountState = document.querySelector('#accountState');
 const googleSignIn = document.querySelector('#googleSignIn');
 const googleStatus = document.querySelector('#googleStatus');
@@ -21,6 +25,7 @@ if (query.get('logout') === '1') clearAuthToken();
 function showForms(activeTab = 'login') {
   accountState.hidden = true;
   document.querySelector('.auth-tabs').hidden = false;
+  passwordResetForm.hidden = true;
   tabs.forEach(tab => {
     const active = tab.dataset.authTab === activeTab;
     tab.classList.toggle('active', active);
@@ -34,6 +39,7 @@ function showAccount(user) {
   document.querySelector('.auth-tabs').hidden = true;
   loginForm.hidden = true;
   registerForm.hidden = true;
+  passwordResetForm.hidden = true;
   accountState.hidden = false;
   accountState.querySelector('#accountGreeting').textContent = `Xin chào ${user.name}.`;
   accountState.querySelector('#accountEmail').textContent = user.email;
@@ -70,8 +76,18 @@ function completeLogin(user, shouldRedirect = true) {
 }
 
 async function request(path, options = {}) {
-  const response = await fetch(`${API_BASE}${path}`, options);
-  const result = await response.json();
+  let response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, options);
+  } catch {
+    throw new Error('Không kết nối được backend TechZone. Hãy khởi động backend và thử lại.');
+  }
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error('Backend trả về dữ liệu không hợp lệ. Hãy mở trang bằng backend TechZone rồi thử lại.');
+  }
   if (!response.ok) throw new Error(result.error?.message || 'Yêu cầu không thành công.');
   return result.data;
 }
@@ -198,7 +214,81 @@ document.querySelector('#logoutButton').addEventListener('click', async () => {
   }
 });
 
-document.querySelector('#forgotPassword').addEventListener('click', () => toast('Khôi phục mật khẩu chưa được tích hợp; vui lòng liên hệ hỗ trợ.'));
+document.querySelector('#forgotPassword').addEventListener('click', () => {
+  document.querySelector('.auth-tabs').hidden = true;
+  loginForm.hidden = true;
+  registerForm.hidden = true;
+  passwordResetForm.hidden = false;
+  document.querySelector('#resetFeedback').hidden = true;
+  const identity = loginForm.elements.identity.value.trim();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identity)) passwordResetForm.elements.email.value = identity;
+  else passwordResetForm.elements.email.focus();
+});
+
+document.querySelector('#backToLogin').addEventListener('click', () => showForms('login'));
+
+document.querySelector('#sendResetOtp').addEventListener('click', async event => {
+  const emailInput = passwordResetForm.elements.email;
+  if (!emailInput.reportValidity()) return;
+  const button = event.currentTarget;
+  const feedback = document.querySelector('#resetFeedback');
+  feedback.hidden = true;
+  feedback.classList.remove('is-error');
+  button.disabled = true;
+  try {
+    await request('/auth/password-reset/request', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: emailInput.value.trim() })
+    });
+    feedback.textContent = 'Mã OTP đã được gửi tới email tài khoản. Vui lòng kiểm tra hộp thư đến và thư rác; mã có hiệu lực trong 10 phút.';
+    feedback.hidden = false;
+    toast('Đã gửi mã OTP tới email tài khoản.');
+  } catch (error) {
+    feedback.textContent = error.message;
+    feedback.classList.add('is-error');
+    feedback.hidden = false;
+    toast(error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+passwordResetForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!passwordResetForm.reportValidity()) return;
+  const data = new FormData(passwordResetForm);
+  try {
+    await request('/auth/password-reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: String(data.get('email')).trim(),
+        otp: String(data.get('otp')).trim(),
+        password: String(data.get('password')),
+        passwordConfirm: String(data.get('passwordConfirm'))
+      })
+    });
+    loginForm.elements.identity.value = String(data.get('email')).trim();
+    loginForm.elements.password.value = '';
+    passwordResetForm.reset();
+    showForms('login');
+    toast('Đổi mật khẩu thành công. Hãy đăng nhập bằng mật khẩu mới.');
+  } catch (error) {
+    toast(error.message);
+  }
+});
+
+document.querySelectorAll('[data-password-toggle]').forEach(button => {
+  button.addEventListener('click', () => {
+    const input = document.getElementById(button.getAttribute('aria-controls'));
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    button.setAttribute('aria-label', show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+    button.setAttribute('aria-pressed', String(show));
+    button.classList.toggle('is-visible', show);
+  });
+});
 
 async function restoreSession() {
   const token = getAuthToken();

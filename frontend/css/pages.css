@@ -4,4 +4,17 @@
 .auth-form #googleSignIn{width:100%;min-height:42px;display:flex;justify-content:center;align-items:center;margin-top:2px;border:0;border-radius:7px;background:transparent;overflow:hidden;transition:filter .2s}
 .auth-form #googleSignIn:hover{filter:drop-shadow(0 3px 7px #60458f20)}
 .auth-form #googleSignIn iframe{display:block;max-width:100%;border-radius:6px}
+.password-entry,.reset-email-row{display:flex;align-items:center;min-height:41px;width:100%;border:1px solid #e1e5ea;border-radius:7px;background:#fff;overflow:hidden;transition:border-color .18s,box-shadow .18s}
+.password-entry:focus-within,.reset-email-row:focus-within{border-color:#9a7ac8;box-shadow:0 0 0 3px #8060b414}
+.auth-form .password-entry input,.auth-form .reset-email-row input{height:39px;min-width:0;flex:1;border:0!important;border-radius:0!important;background:transparent;padding:0 11px;box-shadow:none!important}
+.password-toggle{width:39px;height:39px;flex:0 0 39px;display:grid;place-items:center;border:0;background:transparent;color:#85808e;cursor:pointer;transition:color .18s,background .18s}
+.password-toggle:hover,.password-toggle.is-visible{color:#8060b4;background:#f5f0fb}
+.password-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.reset-email-row{gap:5px;padding-right:4px}
+.auth-form .reset-email-row .secondary-button{height:32px;flex:0 0 auto;padding:0 10px;border:0;border-radius:5px;background:#f1ebf8;color:#72539f;font-size:9px;font-weight:700;cursor:pointer}
+.auth-form .reset-email-row .secondary-button:hover{background:#e8def4}
+.auth-form .reset-email-row .secondary-button:disabled{opacity:.6;cursor:wait}
+.reset-back{display:block;margin:15px auto 0;font-weight:600;cursor:pointer}
+.auth-form .reset-feedback{margin:12px 0 0;padding:10px;border-radius:6px;background:#f4f9fc;color:#547185;font-size:9px;line-height:1.6}
+.auth-form .reset-feedback.is-error{background:#fff2f3;color:#c43845}
 .google-signin-unavailable{width:min(100%,320px);height:42px;border:1px solid #ded7ec;border-radius:6px;background:#fff;color:#66518a;font-size:11px;font-weight:600;opacity:.8}
