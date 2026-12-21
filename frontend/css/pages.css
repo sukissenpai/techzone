@@ -17,4 +17,17 @@
 .reset-back{display:block;margin:15px auto 0;font-weight:600;cursor:pointer}
 .auth-form .reset-feedback{margin:12px 0 0;padding:10px;border-radius:6px;background:#f4f9fc;color:#547185;font-size:9px;line-height:1.6}
 .auth-form .reset-feedback.is-error{background:#fff2f3;color:#c43845}
+.store-distance{display:block;margin-top:5px;color:#8060b4;font-size:9px;font-weight:700}
+.locate-button:disabled{opacity:.7;cursor:wait}
+.store-real-map{position:absolute;inset:0;min-height:440px;background:#e9f0ec}
+.store-osm-embed{position:absolute;inset:0;width:100%;height:100%;border:0;background:#e9f0ec}
+.map-panel.is-embed-map>.map-zoom{display:none}
+.store-leaflet-marker{border:0;background:transparent}
+.store-leaflet-marker-inner{position:relative;display:grid;width:31px;height:31px;place-items:center;border:3px solid #fff;border-radius:50% 50% 50% 0;background:#8060b4;color:#fff;font-size:12px;font-weight:800;box-shadow:0 3px 8px #1f26344d;transform:rotate(-45deg)}
+.store-leaflet-marker-inner span{display:block;transform:rotate(45deg)}
+.map-load-error{position:absolute;inset:0;display:grid;place-items:center;padding:25px;color:#66727c;text-align:center;font-size:12px}
+.store-real-map+.map-caption,.store-real-map~.map-zoom{z-index:500}
+.leaflet-popup-content{font-family:inherit;font-size:11px;line-height:1.6}
+.leaflet-popup-content a{display:inline-block;margin-top:5px;color:#8060b4;font-weight:700}
+@media(max-width:620px){.store-real-map{min-height:280px}}
 .google-signin-unavailable{width:min(100%,320px);height:42px;border:1px solid #ded7ec;border-radius:6px;background:#fff;color:#66518a;font-size:11px;font-weight:600;opacity:.8}
