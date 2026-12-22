@@ -1,5 +1,5 @@
 import { catalogError, categories, money, productCard, products } from './catalog.js';
-import { getCart, setCartQuantity, toast } from './cart.js';
+import { addToCart, getCart, setCartQuantity, toast } from './cart.js?v=cart-route-items-20261222';
 import { getAuthToken } from './auth-session.js';
 
 const root = document.querySelector('#productDetailRoot');
@@ -271,7 +271,7 @@ function render(){
       <div class="detail-price-box"><div class="detail-price-line"><strong class="detail-price">${money(product.price)}</strong>${oldPrice>product.price?`<span class="detail-old-price">${money(oldPrice)}</span><span class="detail-saving">-${saving}%</span>`:''}</div><small class="detail-price-note">Giá bán hiện tại từ hệ thống cửa hàng.</small></div>
       <div class="detail-stock-row"><span class="detail-stock-dot"></span>${product.stock > 0 ? `Còn ${product.stock} sản phẩm` : 'Hết hàng'}</div>
       <div class="detail-benefits"><div class="detail-benefit"><span>✓</span><div><b>Thông tin bảo hành</b>${description}</div></div><div class="detail-benefit"><span>⌖</span><div><b>Giao hàng</b><a href="shipping.html">Xem chính sách giao hàng</a></div></div></div>
-      <div class="detail-buy-row"><div class="detail-quantity" aria-label="Chọn số lượng"><button type="button" data-quantity="minus" aria-label="Giảm số lượng">−</button><input id="quantityInput" type="number" min="1" max="99" value="1" inputmode="numeric" aria-label="Số lượng" /><button type="button" data-quantity="plus" aria-label="Tăng số lượng">＋</button></div><button class="detail-add-button" type="button" data-detail-action="add" ${product.stock <= 0?'disabled':''}>${product.stock <= 0?'Hết hàng':'＋ Thêm vào giỏ'}</button><button class="detail-buy-button" type="button" data-detail-action="buy" ${product.stock <= 0?'disabled':''}>Mua ngay →</button></div><div class="detail-saved-actions"><button type="button" class="compare-toggle" data-compare="${product.id}" aria-pressed="false">⇄ So sánh sản phẩm</button><button type="button" class="compare-toggle" data-wishlist="${product.id}" aria-pressed="false">♡ Thêm vào yêu thích</button><a href="saved-products.html">Mở danh sách yêu thích và so sánh →</a></div>
+      <div class="detail-buy-row"><div class="detail-quantity" aria-label="Chọn số lượng"><button type="button" data-quantity="minus" aria-label="Giảm số lượng">−</button><input id="quantityInput" type="number" min="1" max="99" value="1" inputmode="numeric" aria-label="Số lượng" /><button type="button" data-quantity="plus" aria-label="Tăng số lượng">＋</button></div><a class="detail-add-button" href="cart.html?addProduct=${encodeURIComponent(product.id)}&amp;quantity=1" role="button" data-detail-action="add" ${product.stock <= 0?'aria-disabled="true"':''}>${product.stock <= 0?'Hết hàng':'＋ Thêm vào giỏ'}</a><a class="detail-buy-button" href="checkout.html?items=${encodeURIComponent(JSON.stringify([{productId:product.id,quantity:1}]))}" role="button" data-detail-action="buy" ${product.stock <= 0?'aria-disabled="true"':''}>Mua ngay →</a></div><div class="detail-saved-actions"><button type="button" class="compare-toggle" data-compare="${product.id}" aria-pressed="false">⇄ So sánh sản phẩm</button><button type="button" class="compare-toggle" data-wishlist="${product.id}" aria-pressed="false">♡ Thêm vào yêu thích</button><a href="saved-products.html">Mở danh sách yêu thích và so sánh →</a></div>
       <p class="detail-payment-note">Tồn kho và giá bán được lấy từ hệ thống cửa hàng.</p>
     </section>
   </section>
@@ -295,16 +295,48 @@ function render(){
     const input=root.querySelector('#quantityInput');
     const next=Number(input.value||1)+(button.dataset.quantity==='plus'?1:-1);
     input.value=Math.max(1,Math.min(99,next));
+    updatePurchaseLinks();
   }));
-  root.querySelector('#quantityInput').addEventListener('change',event=>{event.target.value=Math.max(1,Math.min(99,Number(event.target.value)||1))});
-  root.addEventListener('click',event=>{
-    const relatedBuy=event.target.closest('.buy-btn');
-    if(relatedBuy){addToCart(relatedBuy.dataset.product);return}
-    const action=event.target.closest('[data-detail-action]')?.dataset.detailAction;
-    if(!action)return;
-    const quantity=Number(root.querySelector('#quantityInput').value)||1;
-    const added=addToCart(product.name,quantity,action==='buy'?'checkout':'cart');
-    if(added&&action==='buy')location.href='checkout.html';
+  function updatePurchaseLinks() {
+    const quantity = Math.max(1, Math.min(99, Number(root.querySelector('#quantityInput').value) || 1));
+    root.querySelector('[data-detail-action="add"]').href = `cart.html?addProduct=${encodeURIComponent(product.id)}&quantity=${quantity}`;
+    root.querySelector('[data-detail-action="buy"]').href = `checkout.html?items=${encodeURIComponent(JSON.stringify([{ productId: product.id, quantity }]))}`;
+  }
+  root.querySelector('#quantityInput').addEventListener('change',event=>{event.target.value=Math.max(1,Math.min(99,Number(event.target.value)||1));updatePurchaseLinks()});
+  function addAndNavigate(button, name, quantity, destination, event) {
+    if (button.getAttribute('aria-disabled') === 'true' || button.disabled) {
+      event?.preventDefault();
+      return;
+    }
+    button.setAttribute('aria-busy', 'true');
+    try {
+      const added = addToCart(name, quantity);
+      if (added) {
+        if (button.tagName !== 'A') window.location.assign(destination);
+        return;
+      }
+    } catch (error) {
+      console.error('Không thể thêm sản phẩm vào giỏ hàng.', error);
+      toast(`Không thể thêm vào giỏ: ${error?.message || 'Lỗi trình duyệt không xác định.'}`);
+    }
+    button.removeAttribute('aria-busy');
+  }
+
+  root.querySelectorAll('[data-detail-action]').forEach(button => {
+    button.addEventListener('click', event => {
+      if (button.tagName === 'A') return;
+      const quantityInput = root.querySelector('#quantityInput');
+      const quantity = Math.max(1, Math.min(99, Number(quantityInput?.value) || 1));
+      quantityInput.value = String(quantity);
+      const destination = button.dataset.detailAction === 'buy' ? 'checkout.html' : 'cart.html';
+      addAndNavigate(button, product.name, quantity, destination, event);
+    });
+  });
+
+  root.querySelectorAll('.buy-btn').forEach(button => {
+    button.addEventListener('click', event => {
+      addAndNavigate(button, button.dataset.product, 1, 'cart.html', event);
+    });
   });
   loadReviews();
 }

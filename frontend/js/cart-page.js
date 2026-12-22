@@ -1,15 +1,16 @@
-import { getCartItems, removeFromCart, setCartQuantity, toast, updateCartBadge } from './cart.js';
+import { getCartItemsForCurrentRoute, removeFromCart, setCartQuantity, toast, updateCartBadge } from './cart.js?v=cart-route-items-20261222';
 
 const list = document.querySelector('#cartItems');
 const money = value => new Intl.NumberFormat('vi-VN').format(value) + 'đ';
 
 function renderCart() {
-  const items = getCartItems();
+  const items = getCartItemsForCurrentRoute();
   const quantity = items.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   document.querySelector('#cartTitleCount').textContent = quantity ? `(${quantity} sản phẩm)` : '';
   document.querySelector('#subtotal').textContent = money(subtotal);
   document.querySelector('#total').textContent = money(subtotal);
+  document.querySelector('#checkoutButton').href = `checkout.html?items=${encodeURIComponent(JSON.stringify(items.map(({ product, quantity }) => ({ productId: product.id, quantity }))))}`;
   document.querySelector('.order-summary').classList.toggle('is-empty', items.length === 0);
   list.innerHTML = items.length ? items.map(({product, quantity: count}) => `<article class="cart-item" data-product="${product.name}">
     <div class="cart-product-art" style="background:linear-gradient(145deg,#fff,${product.color})">${product.emoji}</div>
@@ -26,7 +27,7 @@ list.addEventListener('click', event => {
   if (!button) return;
   const item = button.closest('.cart-item');
   const name = item.dataset.product;
-  const current = getCartItems().find(entry => entry.product.name === name)?.quantity || 0;
+  const current = getCartItemsForCurrentRoute().find(entry => entry.product.name === name)?.quantity || 0;
   if (button.dataset.action === 'remove') removeFromCart(name);
   if (button.dataset.action === 'plus') setCartQuantity(name, current + 1);
   if (button.dataset.action === 'minus') setCartQuantity(name, current - 1);
@@ -35,7 +36,7 @@ list.addEventListener('click', event => {
 
 function initialize() {
   document.querySelector('#checkoutButton').addEventListener('click', event => {
-    if (!getCartItems().length) {
+    if (!getCartItemsForCurrentRoute().length) {
       event.preventDefault();
       toast('Giỏ hàng đang trống.');
     }

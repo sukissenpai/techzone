@@ -1,10 +1,10 @@
-import { getCartItems, removeFromCart, toast, updateCartBadge } from './cart.js';
+import { getCartItemsForCurrentRoute, removeFromCart, toast, updateCartBadge } from './cart.js?v=cart-route-items-20261222';
 import { money } from './catalog.js';
 import { getAuthToken, getCurrentUser } from './auth-session.js';
 
 const root=document.querySelector('#checkoutRoot');
 const stepper=document.querySelector('#checkoutSteps');
-const items=getCartItems();
+const items=getCartItemsForCurrentRoute();
 let shippingMethod='standard';
 let paymentConfig={bankTransferEnabled:false,vnpayEnabled:false};
 let quoteData=null;
